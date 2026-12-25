@@ -14,7 +14,7 @@ func TestLayarPlayer126(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"pmid", "Episode berikutnya", "Film acak untukmu", "Acak lagi", "orientation", "landscape", "Picture-in-picture", "Kunci layar", "Stretch", "Crop 16:9"} {
+	for _, want := range []string{"pmid", "Episode berikutnya", "Film acak untukmu", "orientation", "landscape", "Picture-in-picture", "Kunci layar", "Stretch", "Crop 16:9"} {
 		if !strings.Contains(string(player), want) {
 			t.Fatalf("player tidak memuat %q", want)
 		}

@@ -29,15 +29,15 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
   const [bright, setBright] = useState(1)
   const [toast, setToast] = useState('')
   const [preview, setPreview] = useState<{ x: number; t: number } | null>(null)
-  const [seed, setSeed] = useState(0)
   const [full, setFull] = useState(false)
+  const [pseudo, setPseudo] = useState(false)
 
   const series = video.type === 'serial' && !!video.series
   const panel = useMemo(() => {
     if (series) return videos.filter(v => v.series === video.series && v.episode > video.episode).sort((a, b) => a.episode - b.episode)
     const films = videos.filter(v => v.type === 'film' && v.id !== video.id)
     return [...films].sort(() => Math.random() - 0.5).slice(0, 4)
-  }, [videos, video, series, seed])
+  }, [videos, video, series])
 
   const save = useCallback(() => {
     api(`/progress/${video.id}?profile=${profile}`, 'PUT', { position: last.current }).catch(() => {})
@@ -69,18 +69,26 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
   const close = async () => {
     ref.current?.pause()
     await api(`/progress/${video.id}?profile=${profile}`, 'PUT', { position: last.current }).catch(() => {})
+    setPseudo(false)
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {})
     onClose()
   }
   const goFull = async () => {
-    try {
-      if (document.fullscreenElement) { await document.exitFullscreen(); return }
-      const d = box.current?.closest('dialog') as (HTMLElement & { webkitRequestFullscreen?: () => Promise<void> }) | null
-      if (d?.requestFullscreen) await d.requestFullscreen()
-      else if (d?.webkitRequestFullscreen) await d.webkitRequestFullscreen()
-      else { (ref.current as unknown as { webkitEnterFullscreen?: () => void })?.webkitEnterFullscreen?.(); return }
-      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => {})
-    } catch { say('Layar penuh tidak didukung') }
+    if (pseudo) { setPseudo(false); show(); return }
+    if (document.fullscreenElement) { await document.exitFullscreen().catch(() => {}); return }
+    const targets = [box.current, box.current?.closest('dialog')] as (HTMLElement & { webkitRequestFullscreen?: () => Promise<void> } | null)[]
+    for (const d of targets) {
+      try {
+        if (d?.requestFullscreen) await d.requestFullscreen()
+        else if (d?.webkitRequestFullscreen) await d.webkitRequestFullscreen()
+        else continue
+        await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => {})
+        show()
+        return
+      } catch {}
+    }
+    setPseudo(true)
+    show()
   }
   const pip = async () => {
     try {
@@ -91,17 +99,18 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
   const playItem = (v: Video) => { save(); onPlay(v) }
 
   const free = (e: RPointerEvent) => !(e.target as HTMLElement).closest('button,input,select,label,.pmenu,.pside')
-  const onDown = (e: RPointerEvent) => { if (free(e)) drag.current = { x: e.clientX, y: e.clientY, last: e.clientY, moved: false } }
+  const onDown = (e: RPointerEvent) => { if (free(e)) drag.current = { x: e.clientX, y: e.clientY, last: pseudo && window.innerHeight > window.innerWidth ? e.clientX : e.clientY, moved: false } }
   const onMove = (e: RPointerEvent) => {
     if (!drag.current) { if (e.pointerType === 'mouse') show(); return }
     if (e.pointerType === 'mouse' || locked) return
     const d = drag.current
-    if (!d.moved && Math.abs(e.clientY - d.y) < 12) return
+    const rot = pseudo && window.innerHeight > window.innerWidth
+    if (!d.moved && Math.abs(rot ? e.clientX - d.x : e.clientY - d.y) < 12) return
     d.moved = true
     const r = box.current!.getBoundingClientRect()
-    const delta = (d.last - e.clientY) / r.height
-    d.last = e.clientY
-    if (d.x < r.left + r.width / 2) { const b = Math.min(1.5, Math.max(0.3, bright + delta)); setBright(b); say(`Kecerahan ${Math.round(b * 100)}%`) }
+    const delta = rot ? (e.clientX - d.last) / r.width : (d.last - e.clientY) / r.height
+    d.last = rot ? e.clientX : e.clientY
+    if (rot ? d.y > r.top + r.height / 2 : d.x < r.left + r.width / 2) { const b = Math.min(1.5, Math.max(0.3, bright + delta)); setBright(b); say(`Kecerahan ${Math.round(b * 100)}%`) }
     else { const v = ref.current; if (v) { v.volume = Math.min(1, Math.max(0, v.volume + delta)); v.muted = false; say(`Volume ${Math.round(v.volume * 100)}%`) } }
   }
   const onUp = (e: RPointerEvent) => {
@@ -112,7 +121,7 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
     if (now - lastTap.current < 280) {
       window.clearTimeout(tapT.current); lastTap.current = 0
       const r = box.current!.getBoundingClientRect()
-      seekBy(e.clientX < r.left + r.width / 2 ? -10 : 10); show()
+      seekBy((pseudo && window.innerHeight > window.innerWidth ? e.clientY > r.top + r.height / 2 : e.clientX < r.left + r.width / 2) ? -10 : 10); show()
     } else { lastTap.current = now; tapT.current = window.setTimeout(() => shown ? hide() : show(), 280) }
   }
   const onKey = (e: React.KeyboardEvent) => {
@@ -122,7 +131,7 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
       ' ': toggle, ArrowLeft: () => seekBy(-10), ArrowRight: () => seekBy(10),
       ArrowUp: () => { if (ref.current) ref.current.volume = Math.min(1, ref.current.volume + 0.1) },
       ArrowDown: () => { if (ref.current) ref.current.volume = Math.max(0, ref.current.volume - 0.1) },
-      f: goFull, m: () => { if (ref.current) ref.current.muted = !ref.current.muted }, Escape: () => setMenu(false)
+      f: goFull, m: () => { if (ref.current) ref.current.muted = !ref.current.muted }, Escape: () => pseudo ? setPseudo(false) : setMenu(false)
     }
     const fn = act[k.length > 1 ? k : k.toLowerCase()]
     if (fn) { e.preventDefault(); fn(); show() }
@@ -133,7 +142,7 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
 
   return (
     <Modal id="player" label="Pemutar video" onClose={close}>
-      <div className="pwrap">
+      <div className={`pwrap${pseudo ? ' pseudo' : ''}`}>
         <div className={`stage${shown || !playing ? '' : ' off'}${locked ? ' lk' : ''}`} ref={box} tabIndex={0} onContextMenu={e => e.preventDefault()} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => drag.current = null} onKeyDown={onKey}>
           {src && (
             <video ref={ref} src={src} autoPlay playsInline preload="metadata" controlsList="nodownload noremoteplayback"
@@ -180,7 +189,7 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
                   style={{ '--p': `${volume * 100}%` } as React.CSSProperties}
                   onChange={e => { if (ref.current) { ref.current.volume = +e.target.value; ref.current.muted = false } show() }} />
                 <span className="ptime">{clock(time)} / {clock(total)}</span>
-                <button className="pb" onClick={goFull} aria-label={full ? 'Keluar layar penuh' : 'Layar penuh'}><Icon name={full ? 'exitfull' : 'full'} /></button>
+                <button className="pb" onClick={goFull} aria-label={full || pseudo ? 'Keluar layar penuh' : 'Layar penuh'}><Icon name={full || pseudo ? 'exitfull' : 'full'} /></button>
               </div>
             </div>
             {menu && (
@@ -199,7 +208,7 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
           {error && <p className="notice" role="alert">{error}</p>}
         </div>
         <aside className="pside">
-          <div className="pshead"><b>{series ? 'Episode berikutnya' : 'Film acak untukmu'}</b>{!series && panel.length > 0 && <button className="pacak" onClick={() => setSeed(seed + 1)}>Acak lagi</button>}</div>
+          <div className="pshead"><b>{series ? 'Episode berikutnya' : 'Film acak untukmu'}</b></div>
           <div className="plist">
             {panel.map(v => (
               <button key={v.id} className="pit" onClick={() => playItem(v)}>

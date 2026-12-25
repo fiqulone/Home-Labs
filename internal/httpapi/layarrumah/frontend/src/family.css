@@ -133,7 +133,6 @@ dialog::backdrop{background:rgba(3,12,14,.78)}
 .pside{background:#0B1F1C;padding:0 12px calc(12px + env(safe-area-inset-bottom));max-height:38dvh;overflow-y:auto}
 .pshead{display:flex;align-items:center;gap:12px;height:56px}
 .pshead b{flex:1;font-family:var(--display)}
-.pacak{height:48px;padding:0 16px;border-radius:10px;background:#F2B705;color:#0B1F1C;font-weight:700}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));column-gap:12px}
 .pit{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-bottom:10px;color:#fff}
 .pth{width:104px;height:60px;flex:none;border-radius:10px;background:#12302A;overflow:hidden}
@@ -146,6 +145,9 @@ dialog::backdrop{background:rgba(3,12,14,.78)}
 @media (orientation:landscape) and (max-height:500px){.pwrap{grid-template-rows:minmax(0,1fr)}.pside{display:none}.pmid{gap:48px}}
 #player:fullscreen .pside{display:none}
 #player:fullscreen .pwrap{grid-template-rows:minmax(0,1fr)}
+.pwrap.pseudo{position:fixed;inset:0;z-index:50;background:#000;grid-template-rows:minmax(0,1fr)}
+.pwrap.pseudo .pside{display:none}
+@media (orientation:portrait){.pwrap.pseudo{width:100dvh;height:100dvw;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg)}}
 #people{width:min(720px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow-y:auto;border-radius:var(--r);padding:28px 16px;text-align:center}
 #people[open]{display:flex;flex-direction:column;align-items:center;gap:22px}
 .faces{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
