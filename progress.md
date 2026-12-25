@@ -4,10 +4,10 @@
 
 | Penanda | Posisi terakhir |
 |---|---|
-| Tahap | Rilis GitHub v1.1.16 · build internal 127 · 25 Desember 2026 |
+| Tahap | Rilis GitHub v1.1.17 · build internal 128 · 25 Desember 2026 |
 | Fitur aktif | Video player Layar Rumah desain player.html pemilik: pure ikon tengah, auto-hide, fullscreen Android miring, panel episode berikutnya/film acak. |
-| Status | [TASKS.md](TASKS.md), [UJI-v127](docs/UJI-v127.md), [UJI-v126](docs/UJI-v126.md), [UJI-v125](docs/UJI-v125.md), [UJI-v124](docs/UJI-v124.md), [UJI-v123](docs/UJI-v123.md), [UJI-v122](docs/UJI-v122.md), [UJI-v121](docs/UJI-v121.md), [UJI-v120](docs/UJI-v120.md), [UJI-v119](docs/UJI-v119.md), [UJI-v118](docs/UJI-v118.md), [UJI-v117](docs/UJI-v117.md), [UJI-v116](docs/UJI-v116.md), [UJI-v115](docs/UJI-v115.md), [UJI-v114](docs/UJI-v114.md), [UJI-v113](docs/UJI-v113.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
-| Terakhir selesai | v127: fullscreen player HTTP LAN fallback landscape CSS diputar 90 derajat tanpa pesan tidak didukung, tombol Acak lagi dihapus. v126: player Layar Rumah pure ikon auto-hide, seek ketuk dua kali, geser kecerahan/volume, fullscreen landscape, mode Fit/Fill/Stretch/Crop, panel episode berikutnya/film acak, tata letak Android/tablet/desktop. v125: deploy membuka ufw/firewalld/nftables/iptables port aplikasi (komentar homelabs, tujuan IP LAN, idempoten, instalasi lama dibuka saat panel mulai), gagal deploy ditutup lagi; katalog aplikasi terpasang ada Lepas aplikasi (data tetap, folder .dilepas) dan Hapus permanen (data terhapus) dengan konfirmasi ketik nama terikat mode, native bisa dilepas/dihapus, firewall ditutup. v123: build image Layar Rumah di luar batas container, serial hemat memori, sebab error asli, source.go backend File Manager ditambahkan. v121: menu Keluar akun keluarga Layar Rumah dan tombol Perbarui aplikasi untuk rebuild image lokal tanpa menghapus data. |
+| Status | [TASKS.md](TASKS.md), [UJI-v128](docs/UJI-v128.md), [UJI-v127](docs/UJI-v127.md), [UJI-v126](docs/UJI-v126.md), [UJI-v125](docs/UJI-v125.md), [UJI-v124](docs/UJI-v124.md), [UJI-v123](docs/UJI-v123.md), [UJI-v122](docs/UJI-v122.md), [UJI-v121](docs/UJI-v121.md), [UJI-v120](docs/UJI-v120.md), [UJI-v119](docs/UJI-v119.md), [UJI-v118](docs/UJI-v118.md), [UJI-v117](docs/UJI-v117.md), [UJI-v116](docs/UJI-v116.md), [UJI-v115](docs/UJI-v115.md), [UJI-v114](docs/UJI-v114.md), [UJI-v113](docs/UJI-v113.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
+| Terakhir selesai | v128: player dropdown setting menyatu tanpa popup, switch Putar terus menerus, tombol kembali selalu tampil saat play, sambungan video-panel bawah rata tanpa lengkungan. v127: fullscreen player HTTP LAN fallback landscape CSS diputar 90 derajat tanpa pesan tidak didukung, tombol Acak lagi dihapus. v126: player Layar Rumah pure ikon auto-hide, seek ketuk dua kali, geser kecerahan/volume, fullscreen landscape, mode Fit/Fill/Stretch/Crop, panel episode berikutnya/film acak, tata letak Android/tablet/desktop. v125: deploy membuka ufw/firewalld/nftables/iptables port aplikasi (komentar homelabs, tujuan IP LAN, idempoten, instalasi lama dibuka saat panel mulai), gagal deploy ditutup lagi; katalog aplikasi terpasang ada Lepas aplikasi (data tetap, folder .dilepas) dan Hapus permanen (data terhapus) dengan konfirmasi ketik nama terikat mode, native bisa dilepas/dihapus, firewall ditutup. v123: build image Layar Rumah di luar batas container, serial hemat memori, sebab error asli, source.go backend File Manager ditambahkan. v121: menu Keluar akun keluarga Layar Rumah dan tombol Perbarui aplikasi untuk rebuild image lokal tanpa menghapus data. |
 | Sebelumnya | v1.1.9: form install Layar Rumah meminta nama pengguna keluarga secara jelas (bawaan keluarga, boleh diganti, APP_USER, ringkasan menampilkan nama login); login nyata keluarga 200, salah 401, pilihan 200. |
 | Sebelumnya | v119: Visit Projek, identitas aktivitas katalog, CPU dua sampel Docker. |
 | Sebelumnya | v1.1.7: perbaikan pemeriksaan kesehatan Layar Rumah pada image Debian. |
@@ -253,6 +253,6 @@ Pertahankan satu penanda utama di atas. Ganti isinya sesuai keadaan aktual, lalu
 
 ## Sidik pemeriksaan
 
-Proyek `f05469e60cd29ccd79f53d355c7cd66a22a24dd7578468b767681ef09d1681a1`
+Proyek `dfae28c7a6cf4ab5fd3a80a1ff65ea14b42f377cf79500645aa724aabca6197c`
 
-Catatan `c5417561138a2c406be5eb0066119a6f32b20ce169c021a9b03e7c5216fadf42`
+Catatan `dd6199bf2ba54126baeb755c99e9c71eb84545aa92b8dfb96f79269e81756b93`

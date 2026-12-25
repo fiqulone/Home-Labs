@@ -26,6 +26,8 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
   const [speed, setSpeed] = useState(1)
   const [mode, setMode] = useState('contain')
   const [auto, setAuto] = useState(true)
+  const [loop, setLoop] = useState(() => localStorage.getItem('layar-loop') === '1')
+  const [open, setOpen] = useState('')
   const [bright, setBright] = useState(1)
   const [toast, setToast] = useState('')
   const [preview, setPreview] = useState<{ x: number; t: number } | null>(null)
@@ -46,9 +48,9 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
   const show = useCallback(() => {
     setShown(true)
     window.clearTimeout(hideT.current)
-    hideT.current = window.setTimeout(() => { setMenu(false); setPreview(null); setShown(false) }, 3000)
+    hideT.current = window.setTimeout(() => { setMenu(false); setOpen(''); setPreview(null); setShown(false) }, 3000)
   }, [])
-  const hide = () => { window.clearTimeout(hideT.current); setMenu(false); setPreview(null); setShown(false) }
+  const hide = () => { window.clearTimeout(hideT.current); setMenu(false); setOpen(''); setPreview(null); setShown(false) }
   const say = (t: string) => { setToast(t); window.setTimeout(() => setToast(''), 900) }
 
   useEffect(() => {
@@ -145,7 +147,7 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
       <div className={`pwrap${pseudo ? ' pseudo' : ''}`}>
         <div className={`stage${shown || !playing ? '' : ' off'}${locked ? ' lk' : ''}`} ref={box} tabIndex={0} onContextMenu={e => e.preventDefault()} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => drag.current = null} onKeyDown={onKey}>
           {src && (
-            <video ref={ref} src={src} autoPlay playsInline preload="metadata" controlsList="nodownload noremoteplayback"
+            <video ref={ref} src={src} autoPlay playsInline loop={loop} preload="metadata" controlsList="nodownload noremoteplayback"
               style={{ objectFit: fit as 'contain', aspectRatio: ratio, filter: `brightness(${bright})` }}
               onDragStart={e => e.preventDefault()}
               onPlay={() => { setPlaying(true); show() }}
@@ -157,9 +159,9 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
               onError={() => { setError('Video gagal diputar. Tutup lalu buka lagi.'); api(`/videos?profile=${profile}`).catch(e => e.status === 423 || e.status === 401 ? onClose() : undefined) }}
             />
           )}
+          {!locked && <button className="pb pback" onClick={close} aria-label="Kembali"><Icon name="chev" /></button>}
           <div className="pui">
             <div className="pbar">
-              <button className="pb" onClick={close} aria-label="Kembali"><Icon name="chev" /></button>
               <b>{series ? `${video.series}, episode ${video.episode}: ` : ''}{video.title}</b>
               <span className="pq">{quality(video)}</span>
               <button className="pb" onClick={() => { setMenu(!menu); show() }} aria-label="Pengaturan"><Icon name="gear" /></button>
@@ -193,12 +195,15 @@ export function Player({ video, videos, profile, next, onPlay, onClose }: Props)
               </div>
             </div>
             {menu && (
-              <div className="pmenu">
-                <label>Kecepatan<select value={speed} onChange={e => { setSpeed(+e.target.value); if (ref.current) ref.current.playbackRate = +e.target.value; show() }}>{[0.5, 0.75, 1, 1.25, 1.5, 2].map(s => <option key={s} value={s}>{String(s).replace('.', ',')}x</option>)}</select></label>
-                <label>Mode layar<select value={mode} onChange={e => { setMode(e.target.value); show() }}><option value="contain">Fit</option><option value="cover">Fill</option><option value="fill">Stretch</option><option value="16/9">Crop 16:9</option><option value="4/3">4:3</option></select></label>
-                <label>Putar otomatis<select value={auto ? '1' : '0'} onChange={e => { setAuto(e.target.value === '1'); show() }}><option value="1">Aktif</option><option value="0">Mati</option></select></label>
-                <button className="pact" onClick={pip}>Picture-in-picture</button>
-                <button className="pact" onClick={() => { setLocked(true); setMenu(false) }}>Kunci layar</button>
+              <div className="pmenu" role="menu" aria-label="Pengaturan pemutar">
+                <button className="prow2" aria-expanded={open === 'speed'} onClick={() => { setOpen(open === 'speed' ? '' : 'speed'); show() }}><span>Kecepatan</span><span className="pval">{String(speed).replace('.', ',')}x<Icon name="down" /></span></button>
+                {open === 'speed' && <div className="popts">{[0.5, 0.75, 1, 1.25, 1.5, 2].map(v => <button key={v} className={speed === v ? 'on' : ''} onClick={() => { setSpeed(v); if (ref.current) ref.current.playbackRate = v; setOpen(''); show() }}><span>{String(v).replace('.', ',')}x</span>{speed === v && <Icon name="check" />}</button>)}</div>}
+                <button className="prow2" aria-expanded={open === 'mode'} onClick={() => { setOpen(open === 'mode' ? '' : 'mode'); show() }}><span>Mode layar</span><span className="pval">{{ contain: 'Fit', cover: 'Fill', fill: 'Stretch', '16/9': 'Crop 16:9', '4/3': '4:3' }[mode]}<Icon name="down" /></span></button>
+                {open === 'mode' && <div className="popts">{[['contain', 'Fit'], ['cover', 'Fill'], ['fill', 'Stretch'], ['16/9', 'Crop 16:9'], ['4/3', '4:3']].map(([v, t]) => <button key={v} className={mode === v ? 'on' : ''} onClick={() => { setMode(v); setOpen(''); show() }}><span>{t}</span>{mode === v && <Icon name="check" />}</button>)}</div>}
+                <button className="prow2" role="switch" aria-checked={loop} onClick={() => { setLoop(!loop); localStorage.setItem('layar-loop', loop ? '0' : '1'); say(loop ? 'Putar terus menerus mati' : 'Putar terus menerus aktif'); show() }}><span>Putar terus menerus</span><span className={`pswitch${loop ? ' on' : ''}`}><i /></span></button>
+                <button className="prow2" role="switch" aria-checked={auto} onClick={() => { setAuto(!auto); show() }}><span>Putar otomatis</span><span className={`pswitch${auto ? ' on' : ''}`}><i /></span></button>
+                <button className="prow2" onClick={pip}><span>Picture-in-picture</span></button>
+                <button className="prow2" onClick={() => { setLocked(true); setMenu(false); setOpen('') }}><span>Kunci layar</span></button>
               </div>
             )}
             {preview && src && <div className="ppv" style={{ left: preview.x }}><video ref={pvRef} src={src} muted preload="metadata" /><span>{clock(preview.t)}</span></div>}

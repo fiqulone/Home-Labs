@@ -1,0 +1,3 @@
+# Home Labs v1.1.17 · build 128
+
+Player Layar Rumah dirapikan sesuai koreksi pemilik: menu Pengaturan kini dropdown menyatu di bawah ikon gear, pilihan Kecepatan dan Mode layar membuka di dalam menu (tanpa popup select bawaan), ada switch Putar terus menerus (loop, tersimpan di perangkat) dan Putar otomatis. Tombol kembali selalu tampil saat video diputar, tidak ikut auto-hide kontrol. Sambungan stage video dan panel bawah rata kotak menyatu tanpa lengkungan, lembar detail di HP rata bawah. Baris menu 48px dengan pemisah tipis dan sudut 10px sama dashboard. Tampilan tablet memakai sidebar penuh seperti desktop/laptop dengan label utuh, tidak lagi rail sempit terpotong.

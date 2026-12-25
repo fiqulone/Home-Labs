@@ -22,6 +22,8 @@ const paths: Record<string, ReactNode> = {
   gear: <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2.5" /><circle cx="8" cy="17" r="2.5" /></>,
   folder: <path d="M3 6h6l2 3h10v10H3z" />,
   chev: <path d="M15 5l-7 7 7 7" />,
+  down: <path d="M6 9l6 6 6-6" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   rw: <path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z" fill="currentColor" />,
   fw: <path d="M3 6l8 6-8 6zM13 6l8 6-8 6z" fill="currentColor" />,
   restart: <path d="M5 5v14M20 5L9 12l11 7z" fill="currentColor" />,
