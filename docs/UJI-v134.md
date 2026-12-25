@@ -1,0 +1,12 @@
+# Home Labs v1.1.23 · build 134
+
+Vaultwarden dibuka lewat HTTP IP LAN membalas "You are not using a secure context which is required for the Subtle Crypto API to work. You need to enable HTTPS!" dan pengguna mentok, karena web vault Bitwarden mewajibkan konteks aman browser.
+
+Sekarang proxy Visit panel khusus Vaultwarden menyajikan HTTPS di alamat yang sama (`https://IP-lokal:port`) dengan sertifikat lokal Home Labs: CA lokal dibuat sekali di direktori state panel (kunci privat mode 0600, dipakai ulang), sertifikat daun membawa SAN IP LAN panel dan localhost, berlaku dua tahun. Tombol Visit Vaultwarden menunjuk alamat HTTPS itu. Browser menampilkan peringatan sertifikat lokal sekali; tekan Lanjutan lalu Lanjutkan ke situs, sesudah itu SubtleCrypto aktif dan login normal. Catatan form install Vaultwarden menjelaskan langkah itu dan melarang membuka lewat http://. Aplikasi lain tetap HTTP seperti sebelumnya, dan akses localhost tetap konteks aman.
+
+Bukti: tes baru TestVaultwardenHTTPSLokal134 lulus (SAN IP LAN, rantai terverifikasi ke CA lokal tersimpan, kunci CA 0600, CA dipakai ulang, server TLS nyata membalas 200 dengan klien memercayai CA, panduan HTTPS ada di catatan form). Verdict di HP pemilik ditunggu: update panel, buka Vaultwarden lewat Visit, lewati peringatan sertifikat lokal sekali, login /admin dengan kata sandi awal.
+
+FileBrowser Quantum selesai dipasang tetapi error "Layanan belum siap. Periksa log dan volume sebelum memasang ulang." Akarnya panel tidak membuat `config.yaml`, padahal Quantum mewajibkan `server.sources` dan gagal validasi startup tanpa itu, jadi container tidak pernah sehat. Sekarang deploy FileBrowser Quantum menulis `data/app/config.yaml` bawaan (port 80, cacheDir di volume data, source `/folder`, auth password admin tanpa signup) bila belum ada, config milik pengguna tidak ditimpa, dan readiness pemasangan memeriksa endpoint `/health` sampai 200 sebelum dinyatakan terpasang. Folder sisa pemasangan gagal sebelumnya sudah dipindah otomatis oleh v133, jadi pasang ulang sesudah update langsung bersih.
+
+Bukti tambahan: tes baru TestFilebrowserConfig134 lulus (config dibuat dengan http.port 80 dan server.sources /folder, config pengguna dipertahankan, readiness /health).
+Tes install nyata biner resmi FileBrowser Quantum v2.1.1-stable dengan config hasil panel (path source disesuaikan folder uji): `/health` 200, root 200, log Running. Tes Docker di Oracle tidak jalan karena DNS ghcr.io timeout di mesin itu, bukan kegagalan aplikasi.

@@ -481,6 +481,21 @@ func grantedData(id string, locked bool, dir string) bool {
 	return true
 }
 
+const filebrowserConfig = "http:\n  port: 80\nserver:\n  sources:\n    - path: /folder\nauth:\n  methods:\n    password:\n      enabled: true\n      signup: false\n"
+
+func prepareFilebrowser(id, dir string) bool {
+	if id != "filebrowserquantum" {
+		return true
+	}
+	path := dir + "/data/app/config.yaml"
+	if _, err := os.Lstat(path); err == nil {
+		return true
+	} else if !os.IsNotExist(err) {
+		return false
+	}
+	return os.WriteFile(path, []byte(filebrowserConfig), 0644) == nil
+}
+
 func (m *module) customRevision() string {
 	return fingerprint([]any{stamp(m.home), capacity(), os.Getenv("HL_CUSTOM"), socket()})
 }
@@ -654,7 +669,7 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "Source Layar Rumah gagal disiapkan.")
 		return
 	}
-	if !prepareData(dir, spec) || !grantedData(id, locked, dir) {
+	if !prepareData(dir, spec) || !prepareFilebrowser(id, dir) || !grantedData(id, locked, dir) {
 		retry := m.discardStage(m.staged(dir, digest(dir+"/compose.yaml"), spec))
 		atomicWrite(file, obj{"state": "failed", "app": id, "retry": retry})
 		fail(w, 503, "Persiapan data gagal. Periksa ruang dan izin ACL volume.")

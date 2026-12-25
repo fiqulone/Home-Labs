@@ -15,6 +15,8 @@ func connectorPath(id string) string {
 		return "/healthz"
 	case "networkserver", "vpnmanager":
 		return "/"
+	case "filebrowserquantum":
+		return "/health"
 	case "paperlessngx", "layarrumah":
 		return "/"
 	case "tailscale":

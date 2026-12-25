@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -142,7 +143,7 @@ func (m *module) visitHandler(site projectSite, addr string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		remote, _, _ := net.SplitHostPort(r.RemoteAddr)
 		origin := r.Header.Get("Origin")
-		if !net.ParseIP(remote).IsPrivate() || r.Host != addr || (origin != "" && origin != "http://"+addr) || !m.valid(r) {
+		if !net.ParseIP(remote).IsPrivate() || r.Host != addr || (origin != "" && origin != "http://"+addr && origin != "https://"+addr) || !m.valid(r) {
 			http.Error(w, "Masuk ke Home Labs untuk membuka projek.", 403)
 			return
 		}
@@ -222,9 +223,20 @@ func (m *module) projectURLs(ctx context.Context, out []obj, rows []obj) {
 				continue
 			}
 			srv := &http.Server{Handler: m.visitHandler(site, addr), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
+			secure := false
+			if site.id == "vaultwarden" {
+				if cert, ok := m.localCertificate(ip); ok {
+					srv.TLSConfig = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
+					secure = true
+				}
+			}
 			visits.servers[site] = srv
 			go func() {
-				srv.Serve(ln)
+				if secure {
+					srv.ServeTLS(ln, "", "")
+				} else {
+					srv.Serve(ln)
+				}
 				visits.Lock()
 				if visits.servers[site] == srv {
 					delete(visits.servers, site)
@@ -232,6 +244,10 @@ func (m *module) projectURLs(ctx context.Context, out []obj, rows []obj) {
 				visits.Unlock()
 			}()
 		}
-		row["visitUrl"] = "http://" + addr
+		if site.id == "vaultwarden" {
+			row["visitUrl"] = "https://" + addr
+		} else {
+			row["visitUrl"] = "http://" + addr
+		}
 	}
 }
