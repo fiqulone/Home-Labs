@@ -45,7 +45,7 @@ Kirim `Cache-Control: no-store` untuk halaman autentikasi dan respons privat. Pe
 | `GET /_core/files/preview` | Pratinjau berkas yang didukung dengan batas ukuran. |
 | `GET /_core/files/download` | Unduhan setelah memeriksa ulang lokasi dan izin. |
 | `GET /_core/deployments/history` | Hasil deploy terbaru, filter hasil, urutan menurun dan paginasi. |
-| `GET /_core/deployments/active` | Proyek yang saat ini memiliki container berjalan. |
+| `GET /_core/deployments/active` | Proyek Docker berjalan dan layanan native terdaftar yang merespons pemeriksaan kesehatan. |
 | `GET /_core/terminal/ws` | Upgrade ke WebSocket untuk sesi terminal yang diizinkan. Jalur tetap nonaktif sampai kontrol akses siap. |
 
 Validasi sesi dan izin untuk setiap jalur. Bedakan permintaan tidak sah, lokasi tidak tersedia, dan sumber data yang gagal. Jangan kirim konfigurasi Compose, kredensial, isi environment, atau keluaran galat mentah ke antarmuka.
@@ -121,6 +121,7 @@ Snapshot mengganti seluruh status. Pada event pembaruan, kelompok yang tidak dik
 
 - Dashboard menampilkan tiga entri. Di halaman lengkap, gunakan contoh permintaan `GET /_core/deployments/history?result=all&page=1&pageSize=10`. Filter hasil sebelum menghitung jumlah dan memotong halaman. Nilai filter riwayat yang diusulkan ialah `all`, `success`, dan `failed`.
 - Filter **Aktif** memakai daftar proyek berjalan. Contoh permintaan `GET /_core/deployments/active?page=1&pageSize=10`. Hasil deploy terakhir dan keadaan container saat ini merupakan dua informasi berbeda.
+- Contoh entri native aktif: `{"name":"qucloud","native":true,"count":1,"containers":0}`. UI menampilkan “Layanan native”. Jika Docker tidak tersedia, layanan native sehat tetap ditampilkan. Riwayat menyimpan maksimal 20 hasil gabungan, misalnya `{"name":"qucloud","ok":true,"at":1800000000}`. Layanan yang berhenti tetap memiliki riwayat.
 - Gunakan urutan stabil untuk waktu yang sama. Setelah pengguna mengganti filter, kembali ke halaman pertama. Jika halaman tidak lagi tersedia setelah pembaruan, pindah ke halaman terakhir yang valid.
 - Event deploy memberi tahu UI bahwa data berubah. Muat ulang hanya daftar yang relevan. Riwayat disimpan secara persisten, sedangkan cache RAM hanya memuat data terakhir untuk tampilan.
 - Setelah menerima perubahan perangkat melalui udev, periksa ulang daftar mount. Terbitkan volume yang dapat dibuka setelah siap. Bila volume yang sedang dilihat terlepas, batalkan pembacaan dan tampilkan status tidak tersedia.

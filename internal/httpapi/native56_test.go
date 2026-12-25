@@ -85,7 +85,7 @@ func TestQucloudNative56(t *testing.T) {
 	bin := fakeNative(t, state, "qucloud", "if [ \"$1\" = admin ]; then cat > \"$HOME/admin-input\"; echo \"$2 $3 $4 $5 $6\" > \"$HOME/admin-args\"; exit 0; fi\nexec python3 -c 'import http.server,os;http.server.HTTPServer((\"127.0.0.1\",int(os.environ[\"LISTEN_ADDR\"].split(\":\")[1])),type(\"H\",(http.server.BaseHTTPRequestHandler,),{\"do_GET\":lambda s:(s.send_response(200),s.end_headers(),s.wfile.write(b\"ok\")),\"log_message\":lambda *a:None})).serve_forever()'\n")
 	t.Setenv("HL_QUCLOUD_BINARY", bin)
 	t.Setenv("HOME", state)
-	in := installRequest{AppID: "qucloud", Port: 18080, AdminName: "Bang Fiqul", AdminEmail: "admin@example.org", InitialPassword: "kata-sandi-admin-15"}
+	in := installRequest{AppID: "qucloud", Port: freePort62(t), AdminName: "Bang Fiqul", AdminEmail: "admin@example.org", InitialPassword: "kata-sandi-admin-15"}
 	if !in.nativeValid("qucloud") {
 		t.Fatal("valid setup rejected")
 	}
@@ -95,6 +95,9 @@ func TestQucloudNative56(t *testing.T) {
 		t.Fatal("short password accepted")
 	}
 	nativeDeploy(t, m, in)
+	if rows := m.history(); len(rows) != 1 || rows[0]["name"] != "qucloud" || rows[0]["ok"] != true {
+		t.Fatal(rows)
+	}
 	env, e := os.ReadFile(home + "/qucloud/config/env")
 	if e != nil || !strings.Contains(string(env), "STORAGE_LOCAL_DIR="+home+"/qucloud/storage") || !strings.Contains(string(env), "DB_DRIVER=sqlite") || !strings.Contains(string(env), "ENCRYPTION_KEYS=v1=") || strings.Contains(string(env), "ENCRYPTION_KEYS=v1:") {
 		t.Fatal("local storage env", e)

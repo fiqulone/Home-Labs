@@ -40,8 +40,11 @@ type Panel = {
 };
 export function connect(panel: Panel) {
   const stream = new EventSource("/_core/events");
-  let activity: unknown, deployments: unknown;
+  type ActiveDeploy = {name:string; containers:number; count:number; native?:boolean; icon?:string};
+  let activity: unknown, deployments: ActiveDeploy[] | undefined;
+  let refreshID = 0;
   async function refresh() {
+    const id = ++refreshID;
     const read = async (path: string) => {
       try {
         const r = await fetch("/_core/deployments/" + path);
@@ -50,10 +53,12 @@ export function connect(panel: Panel) {
         return undefined;
       }
     };
-    activity = await read("history");
-    deployments = await read("active");
+    const [recent, active] = await Promise.all([read("history"), read("active")]);
+    if (id !== refreshID) return;
+    activity = recent;
+    deployments = active;
   }
-  refresh();
+  stream.onopen = refresh;
   window.addEventListener("refreshDeploy", refresh);
   let storage: Snapshot["storage"];
   let revision = 0;

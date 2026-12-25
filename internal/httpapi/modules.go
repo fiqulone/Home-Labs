@@ -19,6 +19,7 @@ func (a *auth) modules(mux *http.ServeMux, host, home string) *module {
 	m := &module{engine: engine, auth: a, home: home, plans: map[string]plan{}}
 	m.images.wake = make(chan struct{}, 1)
 	m.extensions = &extensions{host: host, cancel: map[string]context.CancelFunc{}, proof: map[string]time.Time{}}
+	m.importNativeHistory()
 	m.register(mux)
 	for _, p := range []string{"GET /deployments/options", "GET /apps", "GET /apps/{id}", "GET /containers", "GET /containers/{id}", "POST /containers/{id}/start", "POST /containers/{id}/stop", "POST /containers/{id}/restart", "POST /deployments/validate", "POST /deployments", "GET /deployments/history", "GET /deployments/active", "GET /jobs/{id}"} {
 		mux.HandleFunc(strings.Replace(p, " /", " /_core/", 1), m.docker)

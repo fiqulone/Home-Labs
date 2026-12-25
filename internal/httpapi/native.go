@@ -175,7 +175,16 @@ func (in installRequest) qucloudOrigin() (string, bool) {
 	if in.AccessMode == "https" {
 		return "https://" + strings.ToLower(strings.TrimSpace(in.Domain)), true
 	}
-	return "http://127.0.0.1:" + strconv.Itoa(in.Port), false
+	return "http://" + net.JoinHostPort(in.nativeHost(), strconv.Itoa(in.Port)), false
+}
+
+func (in installRequest) nativeHost() string {
+	if in.AppID == "qucloud" && in.AccessMode != "https" {
+		if ip := net.ParseIP(os.Getenv("HL_PANEL_LAN_IP")); ip.IsPrivate() {
+			return ip.String()
+		}
+	}
+	return "127.0.0.1"
 }
 
 func (in installRequest) qucloudStoragePath(dir string) string {
@@ -339,7 +348,16 @@ func (m *module) deployNative(w http.ResponseWriter, r *http.Request, in install
 		return
 	}
 	l.Close()
-	source := fingerprint([]string{id, binary, dir, strconv.Itoa(in.Port), in.AccessMode, strings.ToLower(strings.TrimSpace(in.Domain)), fingerprint([]string{in.GithubToken}), in.AdminName, in.AdminEmail, fingerprint([]string{in.InitialPassword}), in.MigrationFile, digest(in.MigrationFile), fingerprint([]string{in.MigrationURL}), fingerprint([]string{in.MigrationPassphrase}), in.qucloudStoragePath(dir)})
+	bind := net.JoinHostPort(in.nativeHost(), strconv.Itoa(in.Port))
+	if in.nativeHost() != "127.0.0.1" {
+		lan, err := net.Listen("tcp", bind)
+		if err != nil {
+			fail(w, 409, "Port LAN tidak tersedia.")
+			return
+		}
+		lan.Close()
+	}
+	source := fingerprint([]string{bind, id, binary, dir, strconv.Itoa(in.Port), in.AccessMode, strings.ToLower(strings.TrimSpace(in.Domain)), fingerprint([]string{in.GithubToken}), in.AdminName, in.AdminEmail, fingerprint([]string{in.InitialPassword}), in.MigrationFile, digest(in.MigrationFile), fingerprint([]string{in.MigrationURL}), fingerprint([]string{in.MigrationPassphrase}), in.qucloudStoragePath(dir)})
 	if strings.HasSuffix(r.URL.Path, "/validate") {
 		key := rand.Text()
 		m.plans[key] = plan{token(r), source, time.Now().Add(2 * time.Minute)}
@@ -369,7 +387,7 @@ func (m *module) deployNative(w http.ResponseWriter, r *http.Request, in install
 		} else {
 			setup = append([]string{"Kata sandi admin Network Server diatur sebelum pemasangan", "Peer server WireGuard dibuat dari dashboard wgdash (interface wgs0, UDP 51821 bawaan)", "Panel mencoba membuka firewall UDP 51821 secara aman; bila izin host kurang, wgdash mencoba lagi saat server dinyalakan dan statusnya tampil di dashboard"}, setup...)
 		}
-		send(w, obj{"planId": key, "image": "native:" + filepath.Base(binary), "folder": dir, "bind": "127.0.0.1:" + strconv.Itoa(in.Port), "data": dir + "/data", "containerPort": spec.Port, "services": setup, "native": true})
+		send(w, obj{"planId": key, "image": "native:" + filepath.Base(binary), "folder": dir, "bind": bind, "data": dir + "/data", "containerPort": spec.Port, "services": setup, "native": true})
 		return
 	}
 	if !m.consume(in.PlanID, r, source) {
@@ -615,6 +633,9 @@ func (m *module) installNative(job string, in installRequest, binary, dir string
 		if ok {
 			state, completed = "ready", 3
 		}
+		m.lock.Lock()
+		defer m.lock.Unlock()
+		m.addDeployment(obj{"name": id, "ok": ok, "at": time.Now().Unix()})
 		atomicWrite(file, obj{"kind": "deployment", "state": state, "app": id, "phase": phase, "events": []obj{{"text": phase, "elapsed": 0}}, "completed": completed, "total": 3, "retry": !ok})
 	}
 	if id == "qucloud" && (binary == "unduh-otomatis" || qucloudWebDir(binary) == "") {

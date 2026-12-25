@@ -1,5 +1,7 @@
 # Home Labs · Antrean kerja dari v52
 
+**v117:** Qucloud LAN dan aktivitas deploy native selesai. Uji dari perangkat LAN lain dan login pemilik tertunda. Lihat [UJI-v117](docs/UJI-v117.md).
+
 **v110:** gabungan bukti sisa v109 Oracle selesai (wgdash peer server, firewall UDP, upload chunk 192 MiB proxy, restore link HTTPS, VPN 38/38); sisa .qcmig produksi passphrase pemilik dan fisik di docs/UJI-v110.md.
 
 **v109:** perbaikan FAIL bukti Oracle v108 selesai dan dites ulang terisolasi di Oracle (UI Qucloud port pilihan, export fresh, SSRF resolusi, metering VPN, external-down); sisa di docs/UJI-v109.md. Paket sumber final v107: [prom.txt](prom.txt) untuk instalasi dan migrasi Qucloud asli. Keduanya masih menunggu masukan uji.

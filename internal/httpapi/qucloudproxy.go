@@ -93,6 +93,14 @@ func qucloudProxyHandler(webDir string, internalPort int) http.Handler {
 	})
 }
 
+func qucloudLAN(origin string, port int) string {
+	u, err := url.Parse(origin)
+	if err != nil || u.Scheme != "http" || u.Port() != strconv.Itoa(port) || !net.ParseIP(u.Hostname()).IsPrivate() {
+		return ""
+	}
+	return u.Host
+}
+
 func RunQucloudProxy() error {
 	binary := os.Getenv("HL_QC_BINARY")
 	webDir := os.Getenv("HL_QC_WEB")
@@ -129,7 +137,32 @@ func RunQucloudProxy() error {
 		ReadHeaderTimeout: 15 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	serveDone := make(chan error, 1)
+	serveDone := make(chan error, 2)
+	if addr := qucloudLAN(os.Getenv("APP_ORIGIN"), port); addr != "" {
+		handler := srv.Handler
+		srv.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			host, _, _ := net.SplitHostPort(r.RemoteAddr)
+			ip := net.ParseIP(host)
+			if !ip.IsLoopback() {
+				if !ip.IsPrivate() || r.Host != addr {
+					http.Error(w, "Akses LAN tidak valid", http.StatusForbidden)
+					return
+				}
+				for _, key := range []string{"Forwarded", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-For", "X-Real-IP"} {
+					r.Header.Del(key)
+				}
+			}
+			handler.ServeHTTP(w, r)
+		})
+		lan, err := net.Listen("tcp", addr)
+		if err != nil {
+			child.Process.Kill()
+			<-childDone
+			return err
+		}
+		defer lan.Close()
+		go func() { serveDone <- srv.Serve(lan) }()
+	}
 	go func() { serveDone <- srv.ListenAndServe() }()
 	select {
 	case <-ctx.Done():
@@ -147,6 +180,7 @@ func RunQucloudProxy() error {
 		}
 		return nil
 	case e := <-serveDone:
+		srv.Close()
 		if child.Process != nil {
 			child.Process.Signal(syscall.SIGTERM)
 		}

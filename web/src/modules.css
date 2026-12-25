@@ -1205,7 +1205,7 @@ body:has(#launch:not([style*="display: none"])) {
 #launch.console .cta{color:white;background:var(--primaryFill,#366bc5);padding:0 23px;min-height:45px}
 #launch.console .foot .wrap{padding:10px 0 max(10px,env(safe-area-inset-bottom))}
 #launch.console button.cta,#launch.console button.danger{padding:0 14px;min-height:38px;font-size:13px;gap:5px}
-#launch.console .job{width:100%;text-align:left;justify-content:start;border-bottom:1px solid var(--edge);border-radius:0;padding:14px 0;gap:15px}
+#launch .job{width:100%;text-align:left;justify-content:start;border-bottom:1px solid var(--edge);border-radius:0;padding:14px 0;gap:15px}
 #launch.console .hero h1{font-size:21px;margin:0}
 #launch .customPorts {
   display:grid;
@@ -1244,3 +1244,5 @@ body:has(#launch:not([style*="display: none"])) {
   border-top:1px solid var(--edge);
   margin-top:12px;
 }
+
+.deployResume{position:fixed;z-index:90;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--stroke);background:var(--surface);color:var(--fg);border-radius:16px;padding:13px 18px;cursor:pointer;box-shadow:0 4px 16px #0003}

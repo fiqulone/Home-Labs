@@ -31,3 +31,5 @@ Qucloud, Network Server (wgdash), dan VPN Manager (rumah-vpn) berjalan native, b
 ## Batas bukti
 
 Lihat [UJI-v109](UJI-v109.md) untuk bukti Oracle v108 dan tes ulang v109, termasuk sisa yang belum terbukti.
+- **v1.1.6** · Untuk pemasangan baru Qucloud HTTP, panel yang dijalankan dengan `-allow-lan-http` pada IP privat menyajikan UI di IP tersebut dan loopback. Proxy menerima koneksi LAN dari alamat privat dengan Host sesuai `APP_ORIGIN`. API internal tetap di loopback. Mode HTTPS domain tetap menggunakan proxy lokal. HTTP hanya untuk LAN tepercaya.
+- Instalasi lama dengan origin loopback tetap lokal sampai administrator mengubah `APP_ORIGIN` di `.env` dan `config/env` serta `origin` pada metadata instalasi dan memulai ulang proxy. Pertahankan port dan lokasi data. Layanan yang bergantung pada volume terpisah memerlukan pemeriksaan mount sebelum startup.

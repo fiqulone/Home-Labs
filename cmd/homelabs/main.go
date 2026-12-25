@@ -176,6 +176,10 @@ func main() {
 			log.Fatal("Selesaikan setup lokal dan gunakan IP privat dengan hostname serta TLS")
 		}
 	}
+	os.Unsetenv("HL_PANEL_LAN_IP")
+	if *allowLAN && !secure && ip.IsPrivate() {
+		os.Setenv("HL_PANEL_LAN_IP", ip.String())
+	}
 	hostName := *bind
 	if *domain != "" {
 		if strings.ContainsAny(*domain, " /:@?#[]") || strings.ToLower(*domain) != *domain || !strings.Contains(*domain, ".") && *domain != "localhost" {

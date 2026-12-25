@@ -595,7 +595,7 @@ export function mountDashboard(sample) {
       } else row.append(svg, details);
       if (running) {
         details.append(
-          element("span", "deployQty", item.containers + " container"),
+          element("span", "deployQty", item.native ? "Layanan native" : item.containers + " container"),
         );
         row.append(element("span", "deployState", "Berjalan"));
       } else {
@@ -681,6 +681,7 @@ export function mountDashboard(sample) {
   deployViews.forEach((button) =>
     button.addEventListener("click", () => {
       activeOnly = button.id === "activeDeploy";
+      window.dispatchEvent(new Event("refreshDeploy"));
       for (const view of deployViews)
         view.setAttribute("aria-pressed", String(view === button));
       drawDeployments(activityData);

@@ -642,13 +642,13 @@ function open(key: string) {
       }
       await load();
       const job = localStorage.getItem("hl-job");
-      if (["aplikasi","container"].includes(key) && job && /^[A-Z2-7]{26}$/.test(job)) await track(job);
+      if (["aplikasi","container"].includes(key) && job && job!==jobID.value && /^[A-Z2-7]{26}$/.test(job)) await track(job);
     });
 }
 const backupSections=["Tujuan penyimpanan","Retensi versi","Riwayat aktivitas"];
 function back() {
   if(page.value==="backup"&&backupSections.includes(section.value)){section.value="Pengaturan Backup";return}
-  if(visibleJob.value){visibleJob.value=false;return}
+  if(visibleJob.value){hideInstall();return}
   if (page.value === "pengaturan" && section.value) {
     reset();
     nextTick(() => {
@@ -1146,6 +1146,18 @@ const jobTitle=computed(()=>items.value.find(item=>item.id===progressJob.value?.
 let stream: EventSource | undefined, generation=0;
 let retryJob:number|undefined;
 onUnmounted(() => {generation++;stream?.close();window.clearTimeout(retryJob)});
+function hideInstall(){
+ visibleJob.value=false;
+ if(progressJob.value?.state!=="running"){
+  if(localStorage.getItem("hl-job")===jobID.value)localStorage.removeItem("hl-job");
+  jobID.value="";
+  progressJob.value=undefined;
+ }
+}
+onMounted(()=>{
+ const id=localStorage.getItem("hl-job");
+ if(id && /^[A-Z2-7]{26}$/.test(id))track(id).catch(()=>{});
+});
 async function cancelInstall(){
  const id=jobID.value;
  if(!id||!progressJob.value?.cancelable)return;
@@ -1159,7 +1171,7 @@ async function track(id:string){
  const show=(job:DeploymentJob)=>{
   if(epoch!==generation||!job.app)return;
   progressJob.value=job;
-  jobID.value=job.state==="running"?id:"";
+  jobID.value=id;
   jobNotice.value=({
     running:job.phase||"Sedang dipasang",
     ready:job.phase||"Terpasang",
@@ -1168,7 +1180,7 @@ async function track(id:string){
     interrupted:job.phase||"Terputus · periksa instalasi"
   } as Record<string,string>)[job.state]||"Periksa status instalasi.";
   if(job.state!=="running"){
-   if(localStorage.getItem("hl-job")===id)localStorage.removeItem("hl-job");
+
    window.dispatchEvent(new Event("refreshDeploy"));
    if(["aplikasi","container"].includes(page.value)&&!section.value&&!selected.value){
     message.value=job.app+" · "+jobNotice.value;
@@ -1188,7 +1200,7 @@ async function track(id:string){
   show(data)
  });
  conn.onerror=()=>{
-  if(epoch!==generation||jobID.value!==id)return;
+  if(epoch!==generation||jobID.value!==id||progressJob.value?.state!=="running")return;
   conn.close();
   jobNotice.value="Menghubungkan kembali…";
   const retry=()=>{retryJob=window.setTimeout(()=>{if(jobID.value===id)track(id).catch(retry)},3000)};
@@ -1280,6 +1292,7 @@ function begin() {
 </script>
 <template>
   <Teleport to="body">
+    <button v-if="!page && jobID && progressJob" class="deployResume" @click="open('aplikasi');visibleJob=true">{{jobTitle}} · {{jobNotice}} ›</button>
     <main
       v-show="page"
       id="launch"
@@ -1310,7 +1323,7 @@ function begin() {
           "
         />
       </div>
-      <InstallProgress v-if="visibleJob && progressJob" :job="progressJob" :status="jobNotice" :name="jobTitle" :logo="logos[jobTitle]" :busy="busy" @cancel="run(cancelInstall)" @hide="visibleJob=false" />
+      <InstallProgress v-if="visibleJob && progressJob" :job="progressJob" :status="jobNotice" :name="jobTitle" :logo="logos[jobTitle]" :busy="busy" @cancel="run(cancelInstall)" @hide="hideInstall" />
       <template v-else-if="page && page !== 'terminal'">
         <header class="bar">
           <div class="wrap flex">
@@ -1750,7 +1763,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v116 · Linux</p>
+                <p>Home Labs v117 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -1977,7 +1990,7 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                     max="65535"
                   />
                   <template v-if="selected.id==='qucloud'">
-                    <label>Akses<Choice label="Akses Qucloud" v-model="accessMode" :options="[{value:'http',label:'HTTP lokal (cuma port)'},{value:'https',label:'HTTPS (domain)'}]" /><small v-if="accessMode==='http'">Lokal langsung lewat port di atas, tanpa domain.</small><small v-else>Domain dipakai sebagai alamat HTTPS Qucloud; layanan tetap berjalan pada port lokal di atas.</small></label>
+                    <label>Akses<Choice label="Akses Qucloud" v-model="accessMode" :options="[{value:'http',label:'HTTP lokal (cuma port)'},{value:'https',label:'HTTPS (domain)'}]" /><small v-if="accessMode==='http'">Gunakan IP LAN panel dan port di atas jika akses HTTP LAN diaktifkan.</small><small v-else>Domain dipakai sebagai alamat HTTPS Qucloud; layanan tetap berjalan pada port lokal di atas.</small></label>
                     <label v-if="accessMode==='https'">Domain HTTPS<input class="field" v-model="domain" placeholder="cloud.example.org" autocomplete="off" maxlength="253" /></label>
                     <label>Token GitHub unduh rilis + auto update<input class="field" v-model="githubToken" type="password" autocomplete="off" maxlength="512" /><small>Wajib bila biner Qucloud belum ada di server: panel mengunduh rilis resmi Qucloud otomatis dan memverifikasi checksum. Disimpan aman di server (izin 0600), tidak ditampilkan lagi.</small></label>
                     <label>Path storage lokal (opsional)<input class="field" v-model="storagePath" placeholder="/data/qucloud/storage" autocomplete="off" maxlength="512" /><small>Kosong = bawaan di folder instalasi Qucloud. Bila diisi, folder beserta subfoldernya dibuat otomatis bila belum ada.</small></label>

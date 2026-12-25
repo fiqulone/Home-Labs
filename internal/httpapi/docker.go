@@ -261,14 +261,18 @@ func (m *module) docker(w http.ResponseWriter, r *http.Request) {
 		}
 	case strings.HasPrefix(path, "/_core/containers") || strings.HasSuffix(path, "/active"):
 		rows, e := m.containers(r.Context())
-		if e != nil {
+		var native []obj
+		if strings.HasSuffix(path, "/active") {
+			native = m.activeNative(r.Context())
+		}
+		if e != nil && len(native) == 0 {
 			engineUnavailable(w)
 			return
 		}
 		if strings.HasSuffix(path, "/active") {
 			counts := map[string]int{}
 			icons := map[string]string{}
-			out := []obj{}
+			out := append([]obj{}, native...)
 			for _, c := range rows {
 				if c["state"] == "running" && c["project"] != "" {
 					name := c["project"].(string)
@@ -701,8 +705,7 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 			state = "ready"
 			m.checkSoon()
 		}
-		rows := append([]obj{{"name": id, "icon": in.icon, "limits": in.Limits, "ok": state == "ready", "at": time.Now().Unix()}}, m.history()...)
-		atomicWrite(m.dir+"/history", rows[:min(20, len(rows))])
+		m.addDeployment(obj{"name": id, "icon": in.icon, "limits": in.Limits, "ok": state == "ready", "at": time.Now().Unix()})
 		retry := !launch && m.discardStage(stage)
 		if ctx.Err() == context.DeadlineExceeded {
 			problem = "Waktu pemasangan habis. Periksa status layanan dan volume."
