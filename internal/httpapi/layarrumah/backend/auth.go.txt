@@ -47,24 +47,31 @@ func body(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-func (a *App) limited(r *http.Request) bool {
+func client(r *http.Request) string {
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	return "ip:" + host
+}
+
+func (a *App) hit(bucket string, limit int) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	var recent []time.Time
-	for _, t := range a.attempts[host] {
+	for _, t := range a.attempts[bucket] {
 		if time.Since(t) < 5*time.Minute {
 			recent = append(recent, t)
 		}
 	}
-	a.attempts[host] = append(recent, time.Now())
-	return len(recent) >= 10
+	if len(recent) >= limit {
+		a.attempts[bucket] = recent
+		return true
+	}
+	a.attempts[bucket] = append(recent, time.Now())
+	return false
 }
 
-func (a *App) clearAttempts(r *http.Request) {
-	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+func (a *App) clear(bucket string) {
 	a.mu.Lock()
-	delete(a.attempts, host)
+	delete(a.attempts, bucket)
 	a.mu.Unlock()
 }
 
@@ -105,7 +112,7 @@ func (a *App) adminOnly(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func (a *App) login(w http.ResponseWriter, r *http.Request) {
-	if a.limited(r) {
+	if a.hit(client(r), 10) {
 		fail(w, 429, "Terlalu banyak percobaan, tunggu 5 menit")
 		return
 	}
@@ -118,7 +125,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 		fail(w, 401, "Nama pengguna atau kata sandi salah")
 		return
 	}
-	a.clearAttempts(r)
+	a.clear(client(r))
 	value := token()
 	life := 30 * 24 * time.Hour
 	a.db.Exec("DELETE FROM sessions WHERE expires<?", time.Now().Unix())
@@ -133,6 +140,13 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 func (a *App) logout(w http.ResponseWriter, r *http.Request) {
 	key, _, _ := a.session(r)
 	a.db.Exec("DELETE FROM sessions WHERE token=?", key)
+	a.mu.Lock()
+	for id, s := range a.streams {
+		if s.owner == key {
+			delete(a.streams, id)
+		}
+	}
+	a.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Path: "/", MaxAge: -1, HttpOnly: true})
 	w.WriteHeader(204)
 }
@@ -143,7 +157,7 @@ func (a *App) me(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) elevate(w http.ResponseWriter, r *http.Request) {
-	if a.limited(r) {
+	if a.hit(client(r), 10) {
 		fail(w, 429, "Terlalu banyak percobaan, tunggu 5 menit")
 		return
 	}
@@ -155,8 +169,22 @@ func (a *App) elevate(w http.ResponseWriter, r *http.Request) {
 		fail(w, 401, "Kata sandi admin salah")
 		return
 	}
-	a.clearAttempts(r)
+	a.clear(client(r))
 	key, _, _ := a.session(r)
 	a.db.Exec("UPDATE sessions SET admin_until=? WHERE token=?", time.Now().Add(2*time.Hour).Unix(), key)
 	reply(w, 200, map[string]bool{"admin": true})
+}
+
+func (a *App) leaveAdmin(w http.ResponseWriter, r *http.Request) {
+	key, _, _ := a.session(r)
+	a.db.Exec("UPDATE sessions SET admin_until=0 WHERE token=?", key)
+	w.WriteHeader(204)
+}
+
+func (a *App) revokeAll(w http.ResponseWriter, r *http.Request) {
+	a.db.Exec("DELETE FROM sessions")
+	a.mu.Lock()
+	clear(a.streams)
+	a.mu.Unlock()
+	w.WriteHeader(204)
 }

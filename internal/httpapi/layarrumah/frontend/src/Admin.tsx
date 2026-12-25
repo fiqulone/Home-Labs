@@ -17,8 +17,20 @@ type Draft = {
   series: string
   episode: number
   kid: boolean
+  private: boolean
   version: number
   frameAt?: number
+}
+
+type Member = {
+  id?: number
+  name: string
+  mascot: number
+  access: 'all' | 'kid' | 'private'
+  password: string
+  unlock: boolean
+  main: boolean
+  locked: boolean
 }
 
 const views = [
@@ -49,6 +61,7 @@ const blank = (path: string): Draft => {
     series: '',
     episode,
     kid: false,
+    private: false,
     version: 0,
     frameAt: 10
   }
@@ -60,8 +73,6 @@ export default function Admin() {
   const [videos, setVideos] = useState<Video[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [status, setStatus] = useState<Status | null>(null)
-  const [fileQuery,setFileQuery]=useState('')
-  const [loading,setLoading]=useState(false)
   const [dir, setDir] = useState('/')
   const [entries, setEntries] = useState<Entry[]>([])
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -72,6 +83,9 @@ export default function Admin() {
   const [removing, setRemoving] = useState<Video | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
+  const [member, setMember] = useState<Member | null>(null)
+  const [fileQuery, setFileQuery] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const fail = useCallback((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) setAccess('login')
@@ -103,12 +117,12 @@ export default function Admin() {
   useEffect(() => { if (access === 'ok') refresh() }, [access, view, refresh])
   useEffect(() => {
     if (access !== 'ok' || view !== 'tambah') return
-    let current=true
+    let current = true
     setEntries([]); setFileQuery(''); setLoading(true)
-    api<Entry[]>(`/admin/files?dir=${encodeURIComponent(dir)}`).then(rows=>{if(current)setEntries(rows)}).catch(e=>{if(current)fail(e)}).finally(()=>{if(current)setLoading(false)})
-    return ()=>{current=false}
+    api<Entry[]>(`/admin/files?dir=${encodeURIComponent(dir)}`).then(rows => { if (current) setEntries(rows) }).catch(e => { if (current) fail(e) }).finally(() => { if (current) setLoading(false) })
+    return () => { current = false }
   }, [access, view, dir, videos.length, fail])
-  const visibleEntries = entries.filter(f=>f.name.toLowerCase().includes(fileQuery.trim().toLowerCase()))
+  const visibleEntries = entries.filter(f => f.name.toLowerCase().includes(fileQuery.trim().toLowerCase()))
   useEffect(() => {
     if (!videos.some(v => v.status === 'queued' || v.status === 'processing')) return
     const timer = setInterval(refresh, 5000)
@@ -182,15 +196,24 @@ export default function Admin() {
     }
   }
 
-  const addProfile = (e: FormEvent<HTMLFormElement>) => {
+  const saveMember = async (e: FormEvent) => {
     e.preventDefault()
-    const form = e.currentTarget
-    const data = new FormData(form)
-    act(async () => {
-      await api('/profiles', 'POST', { name: data.get('name'), kid: data.has('kid'), mascot: profiles.length % mascots.length })
-      form.reset()
-    })
+    if (!member) return
+    try {
+      await api(member.id ? `/admin/profiles/${member.id}` : '/admin/profiles', member.id ? 'PUT' : 'POST', {
+        ...member,
+        kid: member.access === 'kid',
+        private: member.access === 'private'
+      })
+      setMember(null)
+      setNote('Profil disimpan.')
+      await refresh()
+    } catch (err) {
+      fail(err)
+    }
   }
+  const put = <K extends keyof Member>(k: K, value: Member[K]) => setMember(m => m && { ...m, [k]: value })
+  const leave = (path: string) => api(path, 'POST').then(() => { setAccess(path === '/admin/revoke' ? 'login' : 'admin') }).catch(fail)
 
   const shown = videos.filter(v =>
     `${v.title} ${v.path}`.toLowerCase().includes(query.toLowerCase()) && (!filter || String(v.published) === filter)
@@ -249,7 +272,7 @@ export default function Admin() {
               {shown.map(v => (
                 <div className="row" key={v.id}>
                   <span className="thumb"><img src={cover(v, 'poster')} alt="" /></span>
-                  <div><b>{v.title}</b><small>{v.path}</small>{v.error && <small className="notice">{v.error}</small>}</div>
+                  <div><b>{v.title}</b><small>{v.private ? 'Private' : v.kid ? 'Anak' : 'Umum'}</small><small>{v.path}</small>{v.error && <small className="notice">{v.error}</small>}</div>
                   <div className="genre">{v.genre}<small>{length(v.duration)}, {quality(v)}</small></div>
                   <div><span className={'pill' + (state(v) === 'Terbit' ? '' : ' wait')}>{state(v)}</span></div>
                   <div className="acts">
@@ -267,12 +290,12 @@ export default function Admin() {
             <div className="addgrid">
               <div className="card">
                 <h2>1. Pilih video</h2>
-                <button className="btn" onClick={()=>setDir('/')}>File Manager</button>
-                <div className="muted">{dir==='/'?'Pilih penyimpanan atau folder media':dir.replace('/@files/', '').split('/').join(' › ')}</div>
-                <input className="field" type="search" placeholder="Cari folder atau video di sini" aria-label="Cari folder atau video" value={fileQuery} onChange={e=>setFileQuery(e.target.value)} />
+                <button className="btn" onClick={() => setDir('/')}>File Manager</button>
+                <div className="muted">{dir === '/' ? 'Pilih storage atau folder media' : dir.replace('/@files/', '').split('/').join(' › ')}</div>
+                <input className="field" type="search" placeholder="Cari folder atau video di sini" aria-label="Cari folder atau video" value={fileQuery} onChange={e => setFileQuery(e.target.value)} />
                 <div className="files">
-                  {dir !== '/' && <button onClick={() => setDir(dir.split('/').length===3 && dir.startsWith('/@files/') ? '/' : dir.slice(0, dir.lastIndexOf('/')) || '/')}><Icon name="folder" /><span>Kembali</span></button>}
-                  {loading ? <p role="status">Memuat…</p> : !visibleEntries.length && <p role="status">{fileQuery?'Tidak ada hasil.':'Tidak ada folder atau video yang didukung di sini.'}</p>}
+                  {dir !== '/' && <button onClick={() => setDir(dir.split('/').length === 3 && dir.startsWith('/@files/') ? '/' : dir.slice(0, dir.lastIndexOf('/')) || '/')}><Icon name="folder" /><span>Kembali</span></button>}
+                  {loading ? <p role="status">Memuat…</p> : !visibleEntries.length && <p role="status">{fileQuery ? 'Tidak ada hasil.' : 'Tidak ada folder atau video yang didukung di sini.'}</p>}
                   {visibleEntries.map(f => (
                     <button key={f.path} aria-pressed={draft?.path === f.path} onClick={() => (f.dir ? setDir(f.path) : choose(f.path))}>
                       <Icon name={f.dir ? 'folder' : 'play'} />
@@ -309,7 +332,13 @@ export default function Admin() {
                         </button>
                       ))}
                     </div>
-                    <label className="check">Tampilkan untuk profil Anak<input type="checkbox" checked={draft.kid} onChange={e => set('kid', e.target.checked)} /></label>
+                    <label>Siapa yang boleh lihat
+                      <select className="field" value={draft.private ? 'private' : draft.kid ? 'kid' : 'all'} onChange={e => setDraft(d => d && { ...d, kid: e.target.value === 'kid', private: e.target.value === 'private' })}>
+                        <option value="all">Umum (bukan profil anak)</option>
+                        <option value="kid">Anak (semua profil)</option>
+                        <option value="private">Private (hanya profil private)</option>
+                      </select>
+                    </label>
                     <div className="acts" style={{ justifyContent: 'flex-start' }}>
                       <button className="btn main" value="1" disabled={busy}>Terbitkan</button>
                       <button className="btn" value="0" disabled={busy}>Simpan draf</button>
@@ -334,22 +363,40 @@ export default function Admin() {
             <div className="cols">
               <div className="card">
                 <h2>Profil penonton</h2>
+                <div className="muted">Satu akun, maksimal 5 profil.</div>
                 <div>
                   {profiles.map(p => (
                     <div className="line" key={p.id}>
-                      <div><b>{p.name}</b><div className="muted">{p.kid ? 'Hanya video anak' : 'Semua video terbit'}</div></div>
-                      {p.main ? <span className="pill">Utama</span> : <button className="btn bad" onClick={() => act(() => api(`/profiles/${p.id}`, 'DELETE'))}>Hapus</button>}
+                      <div><b>{p.name}</b><div className="muted">{p.kid ? 'Hanya video anak' : p.private ? 'Umum, anak, dan private' : 'Umum dan anak'}{p.locked ? ', pakai password' : ', tanpa password'}</div></div>
+                      <div className="acts">
+                        <button className="btn" onClick={() => setMember({ id: p.id, name: p.name, mascot: p.mascot, access: p.kid ? 'kid' : p.private ? 'private' : 'all', password: '', unlock: false, main: p.main, locked: p.locked })}>Ubah</button>
+                        {!p.main && <button className="btn bad" onClick={() => confirm(`Hapus profil ${p.name}?`) && act(() => api(`/admin/profiles/${p.id}`, 'DELETE'))}>Hapus</button>}
+                      </div>
                     </div>
                   ))}
                 </div>
+                <div><button className="btn main" disabled={profiles.length >= 5} onClick={() => setMember({ name: '', mascot: profiles.length % mascots.length, access: 'all', password: '', unlock: false, main: false, locked: false })}>Tambah profil</button></div>
               </div>
-              <form className="card" onSubmit={addProfile}>
-                <h2>Tambah profil</h2>
-                <div className="muted">Satu akun, maksimal 5 profil.</div>
-                <label>Nama<input className="field" name="name" maxLength={16} required /></label>
-                <label className="check">Profil anak<input type="checkbox" name="kid" /></label>
-                <button className="btn main" disabled={profiles.length >= 5}>Tambah profil</button>
-              </form>
+              {member && (
+                <form className="card" onSubmit={saveMember}>
+                  <h2>{member.id ? 'Ubah profil' : 'Profil baru'}</h2>
+                  <label>Nama<input className="field" maxLength={16} required value={member.name} onChange={e => put('name', e.target.value)} /></label>
+                  <label>Maskot<select className="field" value={member.mascot} onChange={e => put('mascot', +e.target.value)}>{mascots.map((m, i) => <option key={m.name} value={i}>{m.name}</option>)}</select></label>
+                  <label>Jenis akses
+                    <select className="field" value={member.access} onChange={e => put('access', e.target.value as Member['access'])}>
+                      <option value="all">Biasa: umum dan anak</option>
+                      {!member.main && <option value="kid">Anak: hanya video anak</option>}
+                      <option value="private">Private: semua video</option>
+                    </select>
+                  </label>
+                  <label>Password profil<input className="field" type="password" autoComplete="new-password" minLength={4} maxLength={32} required={member.access === 'private' && !member.locked} placeholder={member.locked ? 'Kosongkan kalau tidak diubah' : member.access === 'private' ? 'Wajib, minimal 4 karakter' : 'Boleh kosong'} value={member.password} onChange={e => put('password', e.target.value)} /></label>
+                  {member.locked && member.access !== 'private' && <label className="check">Hapus password<input type="checkbox" checked={member.unlock} onChange={e => put('unlock', e.target.checked)} /></label>}
+                  <div className="acts" style={{ justifyContent: 'flex-start' }}>
+                    <button className="btn main">Simpan</button>
+                    <button type="button" className="btn" onClick={() => setMember(null)}>Batal</button>
+                  </div>
+                </form>
+              )}
             </div>
           </section>
         )}
@@ -360,7 +407,10 @@ export default function Admin() {
               <h2>Server</h2>
               <div className="line"><span>Akselerasi konversi</span><b>{status?.hwaccel || 'CPU'}</b></div>
               <div className="muted">Folder media, kata sandi, dan akselerasi diatur di file .env pada server.</div>
-              <div><button className="btn bad" onClick={() => api('/auth/logout', 'POST').then(() => setAccess('login')).catch(fail)}>Keluar</button></div>
+              <div className="acts" style={{ justifyContent: 'flex-start' }}>
+                <button className="btn" onClick={() => leave('/admin/leave')}>Keluar dari admin</button>
+                <button className="btn bad" onClick={() => confirm('Keluarkan semua perangkat?') && leave('/admin/revoke')}>Keluarkan semua perangkat</button>
+              </div>
             </div>
           </section>
         )}

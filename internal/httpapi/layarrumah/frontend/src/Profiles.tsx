@@ -5,84 +5,126 @@ import { Icon, Modal } from './ui'
 
 type Props = {
   profiles: Profile[]
-  onPick: (p: Profile) => void
+  active?: Profile
+  onPick: (id: number) => void
   onChange: () => Promise<void>
-  onLogout: () => Promise<void>
-  leaving: boolean
   onClose: () => void
+  onLogout: () => void
 }
 
-export function Profiles({ profiles, onPick, onChange, onLogout, leaving, onClose }: Props) {
-  const [managing, setManaging] = useState(false)
-  const [editing, setEditing] = useState<Partial<Profile> | null>(null)
+type Draft = { name: string; mascot: number; current: string; password: string; unlock: boolean }
+
+export function Profiles({ profiles, active, onPick, onChange, onClose, onLogout }: Props) {
+  const [locked, setLocked] = useState<Profile | null>(null)
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
 
-  const run = async (job: () => Promise<unknown>) => {
+  const reset = () => {
+    setLocked(null)
+    setDraft(null)
+    setPassword('')
+    setError('')
+  }
+  const select = async (p: Profile, value: string) => {
     try {
-      await job()
-      await onChange()
-      setEditing(null)
-      setError('')
+      await api(`/profiles/${p.id}/select`, 'POST', { password: value })
+      onPick(p.id)
     } catch (e) {
+      setPassword('')
       setError(message(e))
     }
   }
-  const save = (e: FormEvent) => {
+  const save = async (e: FormEvent) => {
     e.preventDefault()
-    run(() => api(editing!.id ? `/profiles/${editing!.id}` : '/profiles', editing!.id ? 'PUT' : 'POST', editing))
+    try {
+      await api(`/profiles/${active!.id}`, 'PUT', draft)
+      await onChange()
+      reset()
+    } catch (err) {
+      setError(message(err))
+    }
   }
+  const change = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft(d => d && { ...d, [k]: v })
+  const title = locked ? `Password ${locked.name}` : draft ? 'Ubah profil saya' : 'Siapa yang menonton?'
 
   return (
-    <Modal id="people" label="Pilih profil" onClose={onClose}>
-      <h2>{editing ? (editing.id ? 'Ubah profil' : 'Profil baru') : managing ? 'Kelola profil' : 'Siapa yang menonton?'}</h2>
-      {editing ? (
+    <Modal id="people" label="Pilih profil" onClose={locked || draft ? reset : onClose}>
+      <h2>{title}</h2>
+      {locked && (
+        <form id="pform" onSubmit={e => { e.preventDefault(); select(locked, password) }}>
+          <label>
+            Password profil
+            <input type="password" autoComplete="off" autoFocus required value={password} onChange={e => setPassword(e.target.value)} />
+          </label>
+          <p className="notice" role="alert">{error}</p>
+          <div className="actions">
+            <button className="btn main">Buka</button>
+            <button type="button" className="btn" onClick={reset}>Batal</button>
+          </div>
+        </form>
+      )}
+      {draft && active && (
         <form id="pform" onSubmit={save}>
           <label>
             Nama profil
-            <input maxLength={16} autoComplete="off" required value={editing.name ?? ''} onChange={e => setEditing({ ...editing, name: e.target.value })} />
+            <input maxLength={16} autoComplete="off" required value={draft.name} onChange={e => change('name', e.target.value)} />
           </label>
           <div className="mpick" role="group" aria-label="Pilih maskot">
             {mascots.map((m, i) => (
-              <button type="button" key={m.name} aria-pressed={editing.mascot === i} onClick={() => setEditing({ ...editing, mascot: i })}>
+              <button type="button" key={m.name} aria-pressed={draft.mascot === i} onClick={() => change('mascot', i)}>
                 <Mascot index={i} />
                 <small>{m.name}</small>
               </button>
             ))}
           </div>
-          <label className="kid">
-            <input type="checkbox" checked={!!editing.kid} disabled={editing.main} onChange={e => setEditing({ ...editing, kid: e.target.checked })} />
-            Profil anak
-          </label>
+          {!active.kid && (
+            <>
+              {active.locked && (
+                <label>
+                  Password lama
+                  <input type="password" autoComplete="off" value={draft.current} onChange={e => change('current', e.target.value)} />
+                </label>
+              )}
+              <label>
+                Password baru
+                <input type="password" autoComplete="new-password" minLength={4} maxLength={32} placeholder="Kosongkan kalau tidak diubah" value={draft.password} onChange={e => change('password', e.target.value)} />
+              </label>
+              {active.locked && (
+                <label className="kid">
+                  <input type="checkbox" checked={draft.unlock} onChange={e => change('unlock', e.target.checked)} />
+                  Hapus password
+                </label>
+              )}
+            </>
+          )}
           <p className="notice" role="alert">{error}</p>
           <div className="actions">
             <button className="btn main">Simpan</button>
-            <button type="button" className="btn" onClick={() => setEditing(null)}>Batal</button>
-            {editing.id && !editing.main && (
-              <button type="button" className="btn" onClick={() => run(() => api(`/profiles/${editing.id}`, 'DELETE'))}>Hapus</button>
-            )}
+            <button type="button" className="btn" onClick={reset}>Batal</button>
           </div>
         </form>
-      ) : (
+      )}
+      {!locked && !draft && (
         <>
           <div className="faces">
             {profiles.map(p => (
-              <button key={p.id} onClick={() => (managing ? setEditing(p) : onPick(p))}>
+              <button key={p.id} onClick={() => (p.locked ? setLocked(p) : select(p, ''))}>
                 <i><Mascot index={p.mascot} /></i>
                 <span>{p.name}</span>
-                <small>{managing ? 'Ubah' : p.kid ? 'Anak' : mascots[p.mascot]?.name}</small>
+                <small>{p.locked ? 'Terkunci' : p.kid ? 'Anak' : mascots[p.mascot]?.name}</small>
               </button>
             ))}
-            {profiles.length < 5 && (
-              <button onClick={() => setEditing({ name: '', mascot: profiles.length % 5, kid: false })}>
-                <i className="add">+</i>
-                <span>Tambah</span>
-                <small>Maksimal 5</small>
-              </button>
-            )}
           </div>
-          <div className="actions profile-actions">
-            <button className="btn" onClick={() => setManaging(!managing)}>{managing ? 'Selesai' : 'Kelola profil'}</button>
-            <button className="btn" onClick={onLogout} disabled={leaving} aria-label="Keluar dari akun keluarga"><Icon name="logout" />{leaving ? 'Keluar…' : 'Keluar'}</button>
+          <p className="notice" role="alert">{error}</p>
+          <div className="actions">
+            {active && (
+              <>
+                <button className="btn" onClick={() => setDraft({ name: active.name, mascot: active.mascot, current: '', password: '', unlock: false })}>Ubah profil saya</button>
+                <button className="btn" onClick={onClose}>Tutup</button>
+              </>
+            )}
+            <button className="btn" onClick={onLogout} aria-label="Keluar dari akun keluarga"><Icon name="logout" />Keluar akun</button>
           </div>
         </>
       )}

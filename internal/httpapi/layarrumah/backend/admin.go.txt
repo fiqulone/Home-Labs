@@ -24,16 +24,16 @@ type Entry struct {
 
 func (a *App) files(w http.ResponseWriter, r *http.Request) {
 	rel := path.Clean("/" + r.URL.Query().Get("dir"))
-	added := map[string]bool{}
-	if rows, err := a.db.Query("SELECT path FROM videos"); err == nil {
-		for rows.Next() {
-			var p string
-			rows.Scan(&p)
-			added[p] = true
-		}
-		rows.Close()
-	}
 	if rel == "/" || strings.HasPrefix(rel, "/@files/") {
+		added := map[string]bool{}
+		if rows, err := a.db.Query("SELECT path FROM videos"); err == nil {
+			for rows.Next() {
+				var p string
+				rows.Scan(&p)
+				added[p] = true
+			}
+			rows.Close()
+		}
 		entries, _ := a.manager(rel, false)
 		if entries != nil {
 			for i := range entries {
@@ -43,7 +43,7 @@ func (a *App) files(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if rel != "/" {
-			fail(w, 404, "Volume tidak tersedia. Kembali ke File Manager.")
+			fail(w, 404, "Storage tidak tersedia. Kembali ke File Manager.")
 			return
 		}
 	}
@@ -56,6 +56,15 @@ func (a *App) files(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fail(w, 403, "Folder tidak bisa dibaca")
 		return
+	}
+	added := map[string]bool{}
+	if rows, err := a.db.Query("SELECT path FROM videos"); err == nil {
+		for rows.Next() {
+			var p string
+			rows.Scan(&p)
+			added[p] = true
+		}
+		rows.Close()
 	}
 	dirs, files := []Entry{}, []Entry{}
 	for _, e := range list {
@@ -141,6 +150,8 @@ func readVideo(w http.ResponseWriter, r *http.Request) (input, bool) {
 		fail(w, 400, "Jenis harus film atau serial")
 	case in.Year < 1900 || in.Year > 2100 || in.Episode < 0:
 		fail(w, 400, "Tahun atau episode tidak valid")
+	case in.Kid && in.Private:
+		fail(w, 400, "Video private tidak bisa sekaligus video anak")
 	default:
 		return in, true
 	}
@@ -165,8 +176,8 @@ func (a *App) createVideo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := token()[:16]
-	_, err = a.db.Exec(`INSERT INTO videos(id, path, title, description, genre, type, year, series, episode, kid, published, duration, width, height, vcodec, acodec, pixfmt, status, created)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'ready',?)`, id, rel, in.Title, in.Description, in.Genre, in.Type, in.Year, in.Series, in.Episode, in.Kid, in.Published, info.Duration, info.Width, info.Height, info.Video, info.Audio, info.PixFmt, time.Now().UnixNano())
+	_, err = a.db.Exec(`INSERT INTO videos(id, path, title, description, genre, type, year, series, episode, kid, published, duration, width, height, vcodec, acodec, pixfmt, private, status, created)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'ready',?)`, id, rel, in.Title, in.Description, in.Genre, in.Type, in.Year, in.Series, in.Episode, in.Kid, in.Published, info.Duration, info.Width, info.Height, info.Video, info.Audio, info.PixFmt, in.Private, time.Now().UnixNano())
 	if err != nil {
 		fail(w, 409, "Video itu sudah ada di koleksi")
 		return
@@ -204,8 +215,8 @@ func (a *App) updateVideo(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	a.db.Exec("UPDATE videos SET title=?, description=?, genre=?, type=?, year=?, series=?, episode=?, kid=?, published=?, version=version+1 WHERE id=?",
-		in.Title, in.Description, in.Genre, in.Type, in.Year, in.Series, in.Episode, in.Kid, in.Published, v.ID)
+	a.db.Exec("UPDATE videos SET title=?, description=?, genre=?, type=?, year=?, series=?, episode=?, kid=?, private=?, published=?, version=version+1 WHERE id=?",
+		in.Title, in.Description, in.Genre, in.Type, in.Year, in.Series, in.Episode, in.Kid, in.Private, in.Published, v.ID)
 	if v.Status == "error" {
 		a.enqueue(v.ID)
 	}

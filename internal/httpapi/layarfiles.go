@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -41,7 +42,7 @@ func (m *module) layarPublic(vol, rel string) bool {
 			return false
 		}
 		switch strings.ToLower(part) {
-		case "layarrumah", "qc", "qucloud", "homelabsbackup", "backup", "database", "deployments", "system volume information", "lost.dir", "restore":
+		case "layarrumah", "qc", "qucloud", "homelabsbackup", "backup", "database", "deployments", "system volume information", "lost.dir", "restore", "etc", "proc", "sys", "dev", "run", "boot", "usr", "bin", "sbin", "lib", "lib64", "root", "snap", "var", "opt":
 			return false
 		}
 	}
@@ -66,12 +67,93 @@ func layarDir(f *os.File) bool {
 		}
 	}
 }
-func (m *module) layarRead(vol, rel string, open bool) ([]layarEntry, *os.File) {
+
+var layarMountsFile = "/proc/self/mounts"
+
+func layarSlug(mount string) string {
+	if mount == "/" {
+		return "root"
+	}
+	var b strings.Builder
+	for _, r := range strings.ToLower(mount) {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		} else if b.Len() > 0 && !strings.HasSuffix(b.String(), "-") {
+			b.WriteByte('-')
+		}
+	}
+	return strings.Trim(b.String(), "-")
+}
+
+func (m *module) layarVolumes() (map[string]string, map[string]string) {
 	roots := m.browseVolumes()
+	labels := map[string]string{}
+	seen := map[string]bool{}
+	for id, root := range roots {
+		labels[id] = strings.ToUpper(id)
+		seen[root] = true
+	}
+	data, err := os.ReadFile(layarMountsFile)
+	if err != nil {
+		return roots, labels
+	}
+	system := []string{"/proc", "/sys", "/dev", "/run", "/etc", "/usr", "/var/lib/docker", "/var/lib/containers", "/snap", "/boot"}
+	for _, line := range strings.Split(string(data), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 3 {
+			continue
+		}
+		mount, fstype := fields[1], fields[2]
+		switch fstype {
+		case "ext2", "ext3", "ext4", "xfs", "btrfs", "vfat", "exfat", "ntfs", "ntfs3", "fuseblk", "zfs", "f2fs":
+		default:
+			continue
+		}
+		unesc := func(v string) string {
+			out, err := strconv.Unquote(`"` + strings.ReplaceAll(v, `\040`, " ") + `"`)
+			if err != nil {
+				return v
+			}
+			return out
+		}
+		mount = unesc(mount)
+		skip := seen[mount]
+		for _, prefix := range system {
+			if mount == prefix || strings.HasPrefix(mount, prefix+"/") {
+				skip = true
+			}
+		}
+		if skip || !path.IsAbs(mount) {
+			continue
+		}
+		if info, err := os.Stat(mount); err != nil || !info.IsDir() {
+			continue
+		}
+		id := layarSlug(mount)
+		if id == "" {
+			continue
+		}
+		base := id
+		for n := 2; roots[id] != "" && roots[id] != mount; n++ {
+			id = base + "-" + strconv.Itoa(n)
+		}
+		roots[id] = mount
+		if mount == "/" {
+			labels[id] = "ROOT ( / )"
+		} else {
+			labels[id] = mount
+		}
+		seen[mount] = true
+	}
+	return roots, labels
+}
+
+func (m *module) layarRead(vol, rel string, open bool) ([]layarEntry, *os.File) {
+	roots, labels := m.layarVolumes()
 	items := []layarEntry{}
 	if vol == "" && rel == "." && !open {
 		for id := range roots {
-			items = append(items, layarEntry{strings.ToUpper(id), "/@files/" + id, true, 0})
+			items = append(items, layarEntry{labels[id], "/@files/" + id, true, 0})
 		}
 		sort.Slice(items, func(i, j int) bool { return items[i].Name < items[j].Name })
 		return items, nil
@@ -88,7 +170,7 @@ func (m *module) layarRead(vol, rel string, open bool) ([]layarEntry, *os.File) 
 	valid := func() bool {
 		st, e := base.Stat()
 		now, e2 := os.Stat(root)
-		return e == nil && e2 == nil && os.SameFile(st, now) && m.browseVolumes()[vol] == root
+		return e == nil && e2 == nil && os.SameFile(st, now) && func() bool { r, _ := m.layarVolumes(); return r[vol] == root }()
 	}
 	if !valid() {
 		return nil, nil

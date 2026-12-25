@@ -14,4 +14,4 @@ watch(()=>props.project,async (project,_,cleanup)=>{
  }catch{}
 },{immediate:true});
 </script>
-<template><a v-if="href" :href="href" class="visitProject" target="_blank" rel="noopener noreferrer">Visit Projek ↗</a></template>
+<template><a v-if="href" :href="href" class="visitProject" target="_blank" rel="noopener noreferrer">Visit ↗</a></template>

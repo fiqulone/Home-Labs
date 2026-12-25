@@ -29,7 +29,11 @@ Buka alamat HTTPS yang ditampilkan Tailscale, lalu ubah `COOKIE_SECURE=true` kal
 |---|---|
 | POST | /api/auth/login, /api/auth/logout, /api/auth/admin |
 | GET | /api/auth/me |
-| GET, POST, PUT, DELETE | /api/profiles |
+| GET | /api/profiles |
+| POST | /api/profiles/{id}/select, /api/profiles/lock |
+| PUT | /api/profiles/{id} |
+| POST, PUT, DELETE | /api/admin/profiles |
+| POST | /api/admin/leave, /api/admin/revoke |
 | GET | /api/videos?profile= |
 | PUT, DELETE | /api/favorites/{id}?profile= |
 | PUT | /api/progress/{id}?profile= |
@@ -44,5 +48,7 @@ Buka alamat HTTPS yang ditampilkan Tailscale, lalu ubah `COOKIE_SECURE=true` kal
 
 - File asli tidak disalin. File yang tidak bisa diputar browser (MKV, HEVC, dan lainnya) dikonversi sekali ke `data/converted`.
 - Tombol unduh dan klik kanan dimatikan, tetapi ini tidak menahan IDM atau alat serupa.
-- Profil hanya memisahkan tampilan. Semua profil memakai satu akun yang sama.
+- Akses video dicek di server: Umum, Anak, atau Private. Profil private wajib memakai password.
+- Pasang password di profil dewasa, supaya anak tidak bisa memilihnya.
+- Profil berpassword terkunci lagi setelah 30 menit tanpa aktivitas, atau saat aplikasi dibuka ulang.
 - Belum ada: musik (v2) dan subtitle.

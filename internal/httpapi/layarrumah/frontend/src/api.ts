@@ -10,6 +10,7 @@ export type Video = {
   episode: number
   kid: boolean
   published: boolean
+  private: boolean
   duration: number
   width: number
   height: number
@@ -20,7 +21,7 @@ export type Video = {
   favorite: boolean
 }
 
-export type Profile = { id: number; name: string; mascot: number; kid: boolean; main: boolean }
+export type Profile = { id: number; name: string; mascot: number; kid: boolean; private: boolean; main: boolean; locked: boolean }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {

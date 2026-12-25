@@ -1,5 +1,7 @@
 # Home Labs · Antrean kerja dari v52
 
+**v124:** Layar Rumah terbaru, File Manager semua storage terdeteksi, Visit aplikasi terpasang. [UJI-v124](docs/UJI-v124.md).
+
 **v123:** Deploy Layar Rumah hemat memori, sebab error asli, backend File Manager lengkap. [UJI-v123](docs/UJI-v123.md).
 
 **v122:** Pilih video Layar Rumah lewat File Manager semua volume. [UJI-v122](docs/UJI-v122.md).

@@ -20,7 +20,7 @@ func TestLayarRumahLogoutKeluarga121(t *testing.T) {
 			"onLogout={logout}",
 		},
 		"layarrumah/frontend/src/Profiles.tsx": {
-			"onLogout: () => Promise<void>",
+			"onLogout: () => void",
 			"aria-label=\"Keluar dari akun keluarga\"",
 			"<Icon name=\"logout\" />",
 		},
@@ -29,7 +29,6 @@ func TestLayarRumahLogoutKeluarga121(t *testing.T) {
 		},
 		"layarrumah/frontend/src/family.css": {
 			".links a,.links button",
-			".profile-actions{justify-content:center}",
 		},
 		"layarrumah/backend/main.go.txt": {
 			"POST /api/auth/logout",

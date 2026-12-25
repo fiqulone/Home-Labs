@@ -1,22 +1,79 @@
 package main
 
 import (
+	"crypto/pbkdf2"
+	"crypto/sha256"
+	"encoding/hex"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
+const idleLock = 30 * time.Minute
+
 type Profile struct {
-	ID     int    `json:"id"`
-	Name   string `json:"name"`
-	Mascot int    `json:"mascot"`
-	Kid    bool   `json:"kid"`
-	Main   bool   `json:"main"`
+	ID      int    `json:"id"`
+	Name    string `json:"name"`
+	Mascot  int    `json:"mascot"`
+	Kid     bool   `json:"kid"`
+	Private bool   `json:"private"`
+	Main    bool   `json:"main"`
+	Locked  bool   `json:"locked"`
+	pin     string
+}
+
+type profileInput struct {
+	Name     string
+	Mascot   int
+	Kid      bool
+	Private  bool
+	Password string
+	Current  string
+	Unlock   bool
+}
+
+const profileColumns = "p.id, p.name, p.mascot, p.kid, p.private, p.main, p.pin"
+
+func scanProfile(s scanner, extra ...any) (Profile, error) {
+	var p Profile
+	err := s.Scan(append([]any{&p.ID, &p.Name, &p.Mascot, &p.Kid, &p.Private, &p.Main, &p.pin}, extra...)...)
+	p.Locked = p.pin != ""
+	return p, err
+}
+
+func (a *App) findProfile(id string) (Profile, error) {
+	return scanProfile(a.db.QueryRow("SELECT "+profileColumns+" FROM profiles p WHERE p.id=?", id))
+}
+
+func derive(password, salt string) string {
+	key, err := pbkdf2.Key(sha256.New, password, []byte(salt), 200000, 32)
+	if err != nil {
+		return ""
+	}
+	return hex.EncodeToString(key)
+}
+
+func hashPin(password string) string {
+	salt := token()
+	return salt + "$" + derive(password, salt)
+}
+
+func checkPin(stored, password string) bool {
+	salt, hash, ok := strings.Cut(stored, "$")
+	return ok && same(derive(password, salt), hash)
+}
+
+func validPin(password string) bool {
+	n := utf8.RuneCountInString(password)
+	return n >= 4 && n <= 32
 }
 
 func (a *App) listProfiles(w http.ResponseWriter, r *http.Request) {
-	rows, err := a.db.Query("SELECT id, name, mascot, kid, main FROM profiles ORDER BY id")
+	_, until, _ := a.session(r)
+	admin := until > time.Now().Unix()
+	rows, err := a.db.Query("SELECT " + profileColumns + " FROM profiles p ORDER BY p.id")
 	if err != nil {
 		fail(w, 500, "Gagal membaca profil")
 		return
@@ -24,32 +81,155 @@ func (a *App) listProfiles(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 	out := []Profile{}
 	for rows.Next() {
-		var p Profile
-		rows.Scan(&p.ID, &p.Name, &p.Mascot, &p.Kid, &p.Main)
+		p, err := scanProfile(rows)
+		if err != nil {
+			continue
+		}
+		if !admin {
+			p.Private = false
+		}
 		out = append(out, p)
 	}
 	reply(w, 200, out)
 }
 
-func readProfile(w http.ResponseWriter, r *http.Request) (Profile, bool) {
-	var p Profile
-	if !body(w, r, &p) {
+func (a *App) active(key string) (Profile, bool) {
+	var seen int64
+	p, err := scanProfile(a.db.QueryRow("SELECT "+profileColumns+", s.seen FROM sessions s JOIN profiles p ON p.id=s.profile WHERE s.token=?", key), &seen)
+	if err != nil || (p.Locked && time.Since(time.Unix(seen, 0)) > idleLock) {
 		return p, false
 	}
-	p.Name = strings.TrimSpace(p.Name)
-	if p.Name == "" || utf8.RuneCountInString(p.Name) > 16 || p.Mascot < 0 || p.Mascot > 4 {
-		fail(w, 400, "Nama profil 1 sampai 16 karakter")
+	a.db.Exec("UPDATE sessions SET seen=? WHERE token=?", time.Now().Unix(), key)
+	return p, true
+}
+
+func (a *App) profile(w http.ResponseWriter, r *http.Request) (Profile, bool) {
+	key, _, _ := a.session(r)
+	p, ok := a.active(key)
+	if !ok || strconv.Itoa(p.ID) != r.URL.Query().Get("profile") {
+		fail(w, 423, "Pilih profil dulu")
 		return p, false
 	}
 	return p, true
 }
 
-func (a *App) createProfile(w http.ResponseWriter, r *http.Request) {
-	p, ok := readProfile(w, r)
+func (a *App) selectProfile(w http.ResponseWriter, r *http.Request) {
+	var in profileInput
+	if !body(w, r, &in) {
+		return
+	}
+	p, err := a.findProfile(r.PathValue("id"))
+	if err != nil {
+		fail(w, 404, "Profil tidak ditemukan")
+		return
+	}
+	key, _, _ := a.session(r)
+	if p.Locked {
+		bucket := "pin:" + strconv.Itoa(p.ID)
+		if a.hit(bucket, 5) {
+			fail(w, 429, "Terlalu banyak percobaan, tunggu 5 menit")
+			return
+		}
+		if !checkPin(p.pin, in.Password) {
+			a.db.Exec("UPDATE sessions SET profile=0 WHERE token=?", key)
+			fail(w, 403, "Password profil salah")
+			return
+		}
+		a.clear(bucket)
+	}
+	a.db.Exec("UPDATE sessions SET profile=?, seen=? WHERE token=?", p.ID, time.Now().Unix(), key)
+	w.WriteHeader(204)
+}
+
+func (a *App) lockProfile(w http.ResponseWriter, r *http.Request) {
+	key, _, _ := a.session(r)
+	a.db.Exec("UPDATE sessions SET profile=0 WHERE token=?", key)
+	w.WriteHeader(204)
+}
+
+func readProfile(w http.ResponseWriter, r *http.Request) (profileInput, bool) {
+	var in profileInput
+	if !body(w, r, &in) {
+		return in, false
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > 16 || in.Mascot < 0 || in.Mascot > 4 {
+		fail(w, 400, "Nama profil 1 sampai 16 karakter")
+		return in, false
+	}
+	if in.Password != "" && !validPin(in.Password) {
+		fail(w, 400, "Password profil 4 sampai 32 karakter")
+		return in, false
+	}
+	return in, true
+}
+
+func (a *App) updateOwnProfile(w http.ResponseWriter, r *http.Request) {
+	key, _, _ := a.session(r)
+	p, ok := a.active(key)
+	if !ok || strconv.Itoa(p.ID) != r.PathValue("id") {
+		fail(w, 403, "Hanya bisa mengubah profil yang sedang dipakai")
+		return
+	}
+	in, ok := readProfile(w, r)
 	if !ok {
 		return
 	}
-	res, err := a.db.Exec("INSERT INTO profiles(name, mascot, kid) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM profiles) < 5", p.Name, p.Mascot, p.Kid)
+	pin := p.pin
+	if in.Password != "" || in.Unlock {
+		if p.Kid {
+			fail(w, 403, "Password profil anak diatur dari admin")
+			return
+		}
+		if p.Locked {
+			bucket := "pin:" + strconv.Itoa(p.ID)
+			if a.hit(bucket, 5) {
+				fail(w, 429, "Terlalu banyak percobaan, tunggu 5 menit")
+				return
+			}
+			if !checkPin(p.pin, in.Current) {
+				fail(w, 403, "Password lama salah")
+				return
+			}
+			a.clear(bucket)
+		}
+		if in.Password != "" {
+			pin = hashPin(in.Password)
+		} else if p.Private {
+			fail(w, 400, "Profil private wajib memakai password")
+			return
+		} else {
+			pin = ""
+		}
+	}
+	if _, err := a.db.Exec("UPDATE profiles SET name=?, mascot=?, pin=? WHERE id=?", in.Name, in.Mascot, pin, p.ID); err != nil {
+		fail(w, 409, "Nama itu sudah dipakai")
+		return
+	}
+	if pin != p.pin {
+		a.db.Exec("UPDATE sessions SET profile=0 WHERE profile=? AND token<>?", p.ID, key)
+	}
+	w.WriteHeader(204)
+}
+
+func (a *App) createProfile(w http.ResponseWriter, r *http.Request) {
+	in, ok := readProfile(w, r)
+	if !ok {
+		return
+	}
+	if in.Kid && in.Private {
+		fail(w, 400, "Profil anak tidak bisa sekaligus private")
+		return
+	}
+	if in.Private && in.Password == "" {
+		fail(w, 400, "Profil private wajib memakai password")
+		return
+	}
+	pin := ""
+	if in.Password != "" {
+		pin = hashPin(in.Password)
+	}
+	res, err := a.db.Exec("INSERT INTO profiles(name, mascot, kid, private, pin) SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM profiles) < 5", in.Name, in.Mascot, in.Kid, in.Private, pin)
 	if err != nil {
 		fail(w, 409, "Nama itu sudah dipakai")
 		return
@@ -62,29 +242,45 @@ func (a *App) createProfile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) updateProfile(w http.ResponseWriter, r *http.Request) {
-	p, ok := readProfile(w, r)
+	p, err := a.findProfile(r.PathValue("id"))
+	if err != nil {
+		fail(w, 404, "Profil tidak ditemukan")
+		return
+	}
+	in, ok := readProfile(w, r)
 	if !ok {
 		return
 	}
-	if _, err := a.db.Exec("UPDATE profiles SET name=?, mascot=?, kid=CASE main WHEN 1 THEN 0 ELSE ? END WHERE id=?", p.Name, p.Mascot, p.Kid, r.PathValue("id")); err != nil {
+	pin := p.pin
+	if in.Password != "" {
+		pin = hashPin(in.Password)
+	} else if in.Unlock {
+		pin = ""
+	}
+	if in.Kid && (in.Private || p.Main) {
+		fail(w, 400, "Profil ini tidak bisa dijadikan profil anak")
+		return
+	}
+	if in.Private && pin == "" {
+		fail(w, 400, "Profil private wajib memakai password")
+		return
+	}
+	if _, err := a.db.Exec("UPDATE profiles SET name=?, mascot=?, kid=?, private=?, pin=? WHERE id=?", in.Name, in.Mascot, in.Kid, in.Private, pin, p.ID); err != nil {
 		fail(w, 409, "Nama itu sudah dipakai")
 		return
 	}
+	a.db.Exec("UPDATE sessions SET profile=0 WHERE profile=?", p.ID)
 	w.WriteHeader(204)
 }
 
 func (a *App) deleteProfile(w http.ResponseWriter, r *http.Request) {
-	a.db.Exec("DELETE FROM profiles WHERE id=? AND main=0", r.PathValue("id"))
-	w.WriteHeader(204)
-}
-
-func (a *App) profile(w http.ResponseWriter, r *http.Request) (Profile, bool) {
-	var p Profile
-	id, _ := strconv.Atoi(r.URL.Query().Get("profile"))
-	err := a.db.QueryRow("SELECT id, kid FROM profiles WHERE id=?", id).Scan(&p.ID, &p.Kid)
+	res, err := a.db.Exec("DELETE FROM profiles WHERE id=? AND main=0", r.PathValue("id"))
 	if err != nil {
-		fail(w, 400, "Profil tidak ditemukan")
-		return p, false
+		fail(w, 500, "Gagal menghapus")
+		return
 	}
-	return p, true
+	if n, _ := res.RowsAffected(); n > 0 {
+		a.db.Exec("UPDATE sessions SET profile=0 WHERE profile=?", r.PathValue("id"))
+	}
+	w.WriteHeader(204)
 }

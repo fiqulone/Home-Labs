@@ -597,7 +597,7 @@ export function mountDashboard(sample) {
       } else row.append(svg, details);
       const active = running ? item : activityData.deployments?.find(x=>x.name===item.name || x.name==="homelabs-"+item.name);
       if ((running || item.ok) && /^https?:\/\//.test(active?.visitUrl)) {
-        const link=element("a","visitProject","Visit Projek ↗");
+        const link=element("a","visitProject","Visit ↗");
         link.href=active.visitUrl;
         link.target="_blank";
         link.rel="noopener noreferrer";

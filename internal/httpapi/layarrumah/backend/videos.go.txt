@@ -20,6 +20,7 @@ type Video struct {
 	Episode     int     `json:"episode"`
 	Kid         bool    `json:"kid"`
 	Published   bool    `json:"published"`
+	Private     bool    `json:"private"`
 	Duration    float64 `json:"duration"`
 	Width       int     `json:"width"`
 	Height      int     `json:"height"`
@@ -33,13 +34,13 @@ type Video struct {
 	pixfmt      string
 }
 
-const columns = "v.id, v.path, v.title, v.description, v.genre, v.type, v.year, v.series, v.episode, v.kid, v.published, v.duration, v.width, v.height, v.status, v.error, v.version, v.vcodec, v.acodec, v.pixfmt"
+const columns = "v.id, v.path, v.title, v.description, v.genre, v.type, v.year, v.series, v.episode, v.kid, v.published, v.duration, v.width, v.height, v.status, v.error, v.version, v.vcodec, v.acodec, v.pixfmt, v.private"
 
 type scanner interface{ Scan(...any) error }
 
 func scanVideo(s scanner, extra ...any) (Video, error) {
 	var v Video
-	dest := []any{&v.ID, &v.Path, &v.Title, &v.Description, &v.Genre, &v.Type, &v.Year, &v.Series, &v.Episode, &v.Kid, &v.Published, &v.Duration, &v.Width, &v.Height, &v.Status, &v.Error, &v.Version, &v.vcodec, &v.acodec, &v.pixfmt}
+	dest := []any{&v.ID, &v.Path, &v.Title, &v.Description, &v.Genre, &v.Type, &v.Year, &v.Series, &v.Episode, &v.Kid, &v.Published, &v.Duration, &v.Width, &v.Height, &v.Status, &v.Error, &v.Version, &v.vcodec, &v.acodec, &v.pixfmt, &v.Private}
 	err := s.Scan(append(dest, extra...)...)
 	return v, err
 }
@@ -48,9 +49,13 @@ func (a *App) video(id string) (Video, error) {
 	return scanVideo(a.db.QueryRow("SELECT "+columns+" FROM videos v WHERE v.id=?", id))
 }
 
+func allowed(p Profile, v Video) bool {
+	return v.Published && v.Status == "ready" && (!p.Kid || v.Kid) && (!v.Private || p.Private)
+}
+
 func (a *App) visible(p Profile, id string) (Video, bool) {
 	v, err := a.video(id)
-	return v, err == nil && v.Published && v.Status == "ready" && (!p.Kid || v.Kid)
+	return v, err == nil && allowed(p, v)
 }
 
 func (a *App) listVideos(w http.ResponseWriter, r *http.Request) {
@@ -61,7 +66,7 @@ func (a *App) listVideos(w http.ResponseWriter, r *http.Request) {
 	rows, err := a.db.Query("SELECT "+columns+`, COALESCE(g.position, 0), f.video IS NOT NULL FROM videos v
 		LEFT JOIN progress g ON g.video=v.id AND g.profile=?
 		LEFT JOIN favorites f ON f.video=v.id AND f.profile=?
-		WHERE v.published=1 AND v.status='ready' AND (?=0 OR v.kid=1) ORDER BY v.created DESC`, p.ID, p.ID, p.Kid)
+		WHERE v.published=1 AND v.status='ready' AND (?=0 OR v.kid=1) AND (v.private=0 OR ?=1) ORDER BY v.created DESC`, p.ID, p.ID, p.Kid, p.Private)
 	if err != nil {
 		fail(w, 500, "Gagal membaca koleksi")
 		return
@@ -128,6 +133,7 @@ func (a *App) saveProgress(w http.ResponseWriter, r *http.Request) {
 
 type Stream struct {
 	owner   string
+	profile int
 	video   string
 	expires time.Time
 }
@@ -150,7 +156,7 @@ func (a *App) watch(w http.ResponseWriter, r *http.Request) {
 			delete(a.streams, k)
 		}
 	}
-	a.streams[id] = Stream{owner: owner, video: v.ID, expires: time.Now().Add(6 * time.Hour)}
+	a.streams[id] = Stream{owner: owner, profile: p.ID, video: v.ID, expires: time.Now().Add(6 * time.Hour)}
 	a.mu.Unlock()
 	reply(w, 200, map[string]string{"url": "/api/stream/" + id})
 }
@@ -175,8 +181,13 @@ func (a *App) stream(w http.ResponseWriter, r *http.Request) {
 		fail(w, 403, "Video hanya bisa diputar lewat aplikasi")
 		return
 	}
+	p, ok := a.active(owner)
+	if !ok || p.ID != s.profile {
+		fail(w, 423, "Pilih profil dulu")
+		return
+	}
 	v, err := a.video(s.video)
-	if err != nil {
+	if err != nil || !allowed(p, v) {
 		fail(w, 404, "Video tidak ditemukan")
 		return
 	}
@@ -204,6 +215,13 @@ func (a *App) cover(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	w.Header().Set("Cache-Control", "private, max-age=86400")
+	key, until, _ := a.session(r)
+	if until < time.Now().Unix() {
+		if p, ok := a.active(key); !ok || !allowed(p, v) {
+			http.NotFound(w, r)
+			return
+		}
+	}
+	w.Header().Set("Cache-Control", "private, no-cache")
 	http.ServeFile(w, r, a.coverPath(v.ID, kind))
 }

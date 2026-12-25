@@ -85,9 +85,14 @@ func (a *App) routes() http.Handler {
 	m.HandleFunc("POST /api/auth/admin", a.auth(a.elevate))
 
 	m.HandleFunc("GET /api/profiles", a.auth(a.listProfiles))
-	m.HandleFunc("POST /api/profiles", a.auth(a.createProfile))
-	m.HandleFunc("PUT /api/profiles/{id}", a.auth(a.updateProfile))
-	m.HandleFunc("DELETE /api/profiles/{id}", a.auth(a.deleteProfile))
+	m.HandleFunc("POST /api/profiles/lock", a.auth(a.lockProfile))
+	m.HandleFunc("POST /api/profiles/{id}/select", a.auth(a.selectProfile))
+	m.HandleFunc("PUT /api/profiles/{id}", a.auth(a.updateOwnProfile))
+	m.HandleFunc("POST /api/admin/profiles", a.adminOnly(a.createProfile))
+	m.HandleFunc("PUT /api/admin/profiles/{id}", a.adminOnly(a.updateProfile))
+	m.HandleFunc("DELETE /api/admin/profiles/{id}", a.adminOnly(a.deleteProfile))
+	m.HandleFunc("POST /api/admin/leave", a.adminOnly(a.leaveAdmin))
+	m.HandleFunc("POST /api/admin/revoke", a.adminOnly(a.revokeAll))
 
 	m.HandleFunc("GET /api/videos", a.auth(a.listVideos))
 	m.HandleFunc("PUT /api/favorites/{id}", a.auth(a.addFavorite))

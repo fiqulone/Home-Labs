@@ -4,9 +4,9 @@
 
 | Penanda | Posisi terakhir |
 |---|---|
-| Tahap | Rilis GitHub v1.1.12 · build internal 123 · 25 Desember 2026 |
-| Fitur aktif | Deploy Layar Rumah hemat memori, sebab error asli, backend File Manager lengkap. |
-| Status | [TASKS.md](TASKS.md), [UJI-v123](docs/UJI-v123.md), [UJI-v122](docs/UJI-v122.md), [UJI-v121](docs/UJI-v121.md), [UJI-v120](docs/UJI-v120.md), [UJI-v119](docs/UJI-v119.md), [UJI-v118](docs/UJI-v118.md), [UJI-v117](docs/UJI-v117.md), [UJI-v116](docs/UJI-v116.md), [UJI-v115](docs/UJI-v115.md), [UJI-v114](docs/UJI-v114.md), [UJI-v113](docs/UJI-v113.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
+| Tahap | Rilis GitHub v1.1.13 · build internal 124 · 25 Desember 2026 |
+| Fitur aktif | Layar Rumah terbaru, File Manager semua storage terdeteksi, Visit aplikasi terpasang. |
+| Status | [TASKS.md](TASKS.md), [UJI-v124](docs/UJI-v124.md), [UJI-v123](docs/UJI-v123.md), [UJI-v122](docs/UJI-v122.md), [UJI-v121](docs/UJI-v121.md), [UJI-v120](docs/UJI-v120.md), [UJI-v119](docs/UJI-v119.md), [UJI-v118](docs/UJI-v118.md), [UJI-v117](docs/UJI-v117.md), [UJI-v116](docs/UJI-v116.md), [UJI-v115](docs/UJI-v115.md), [UJI-v114](docs/UJI-v114.md), [UJI-v113](docs/UJI-v113.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
 | Terakhir selesai | v123: build image Layar Rumah di luar batas container, serial hemat memori, sebab error asli, source.go backend File Manager ditambahkan. v121: menu Keluar akun keluarga Layar Rumah dan tombol Perbarui aplikasi untuk rebuild image lokal tanpa menghapus data. |
 | Sebelumnya | v1.1.9: form install Layar Rumah meminta nama pengguna keluarga secara jelas (bawaan keluarga, boleh diganti, APP_USER, ringkasan menampilkan nama login); login nyata keluarga 200, salah 401, pilihan 200. |
 | Sebelumnya | v119: Visit Projek, identitas aktivitas katalog, CPU dua sampel Docker. |
@@ -253,6 +253,6 @@ Pertahankan satu penanda utama di atas. Ganti isinya sesuai keadaan aktual, lalu
 
 ## Sidik pemeriksaan
 
-Proyek `0ed2d154c314acf49b5793653fc997770163846f3a6243a8af1f9ae26953b799`
+Proyek `963be1ab02fcb210642ffe94b089320d09789a58ea0c523680a6fb1f476b54a0`
 
-Catatan `9daff39a271754f19847ecbc8df38745980a8cdef30e41264abf2cfd00263064`
+Catatan `74e4ecf78ce9b94e2691b2297d980bc8d8430edfdf91db5ffa6ee598419d4c23`

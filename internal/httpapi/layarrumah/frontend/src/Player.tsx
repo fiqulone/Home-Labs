@@ -88,7 +88,10 @@ export function Player({ video, profile, next, onPlay, onClose }: Props) {
               save()
               if (next) onPlay(next)
             }}
-            onError={() => setError('Video gagal diputar. Tutup lalu buka lagi.')}
+            onError={() => {
+              setError('Video gagal diputar. Tutup lalu buka lagi.')
+              api(`/videos?profile=${profile}`).catch(e => e.status === 423 || e.status === 401 ? onClose() : undefined)
+            }}
           />
         )}
         <p className="notice" role="alert">{error}</p>

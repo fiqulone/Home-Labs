@@ -107,5 +107,6 @@ func (a *App) source(rel string) (string, func(), bool) {
 		file.Close()
 		return "", func() {}, false
 	}
+	syscall.Syscall(syscall.SYS_FCNTL, file.Fd(), uintptr(syscall.F_SETFD), 0)
 	return "/proc/self/fd/" + strconv.FormatUint(uint64(file.Fd()), 10), func() { file.Close() }, true
 }

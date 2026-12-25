@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -30,6 +31,17 @@ func openDB(path string) (*DB, error) {
 	db.SetMaxOpenConns(1)
 	if _, err := db.Exec(schema); err != nil {
 		return nil, err
+	}
+	for _, column := range []string{
+		"videos ADD COLUMN private INTEGER NOT NULL DEFAULT 0",
+		"profiles ADD COLUMN private INTEGER NOT NULL DEFAULT 0",
+		"profiles ADD COLUMN pin TEXT NOT NULL DEFAULT ''",
+		"sessions ADD COLUMN profile INTEGER NOT NULL DEFAULT 0",
+		"sessions ADD COLUMN seen INTEGER NOT NULL DEFAULT 0",
+	} {
+		if _, err := db.Exec("ALTER TABLE " + column); err != nil && !strings.Contains(err.Error(), "duplicate column") {
+			return nil, err
+		}
 	}
 	return &DB{db}, nil
 }

@@ -17,10 +17,16 @@ const currentView = () => views.find(v => v[0] === location.hash.slice(1))?.[0] 
 
 const read = () => {
   try {
-    return Number(localStorage.getItem('profile')) || 0
+    return Number(sessionStorage.getItem('profile')) || 0
   } catch {
     return 0
   }
+}
+
+const remember = (id: number) => {
+  try {
+    sessionStorage.setItem('profile', String(id))
+  } catch {}
 }
 
 const key = (v: Video) => (v.type === 'serial' && v.series ? 'series:' + v.series.toLowerCase() : v.id)
@@ -51,39 +57,57 @@ export default function Family() {
   const [genre, setGenre] = useState('Semua')
   const [detail, setDetail] = useState<string | null>(null)
   const [playing, setPlaying] = useState<Video | null>(null)
-  const [leaving, setLeaving] = useState(false)
   const [error, setError] = useState('')
 
-  const fail = useCallback((e: unknown) => {
-    if (e instanceof ApiError && e.status === 401) setAuth(false)
-    else setError(message(e))
+  const forget = useCallback(() => {
+    remember(0)
+    setCurrent(0)
+    setVideos([])
+    setDetail(null)
+    setPlaying(null)
   }, [])
+
+  const fail = useCallback((e: unknown) => {
+    if (e instanceof ApiError && e.status === 401) {
+      forget()
+      setAuth(false)
+    } else if (e instanceof ApiError && e.status === 423) {
+      forget()
+      setPicking(true)
+    } else setError(message(e))
+  }, [forget])
 
   const loadProfiles = useCallback(async () => {
     try {
-      const list = await api<Profile[]>('/profiles')
-      setProfiles(list)
+      if (!read()) await api('/profiles/lock', 'POST')
+      setProfiles(await api<Profile[]>('/profiles'))
       setAuth(true)
-      if (!list.some(p => p.id === read())) setPicking(true)
+      if (!read()) setPicking(true)
     } catch (e) {
       fail(e)
     }
   }, [fail])
 
-  const profile = profiles.find(p => p.id === current) ?? profiles[0]
+  const profile = profiles.find(p => p.id === current)
 
   const loadVideos = useCallback(async () => {
-    if (!profile) return
+    if (!current) return
     try {
-      setVideos(await api<Video[]>(`/videos?profile=${profile.id}`))
+      const list = await api<Video[]>(`/videos?profile=${current}`)
+      if (read() === current) setVideos(list)
       setError('')
     } catch (e) {
       fail(e)
     }
-  }, [profile?.id, profile?.kid, fail])
+  }, [current, fail])
 
   useEffect(() => { loadProfiles() }, [loadProfiles])
   useEffect(() => { loadVideos() }, [loadVideos])
+  useEffect(() => {
+    const check = () => document.visibilityState === 'visible' && loadVideos()
+    document.addEventListener('visibilitychange', check)
+    return () => document.removeEventListener('visibilitychange', check)
+  }, [loadVideos])
   useEffect(() => {
     const change = () => {
       setView(currentView())
@@ -106,8 +130,30 @@ export default function Family() {
     )
   }, [videos, view, query, genre, media])
 
-  if (auth === false) return <Login title="Layar Rumah" onDone={() => { setAuth(null); loadProfiles() }} />
-  if (!profile) return <div className="center"><p>{error || 'Memuat…'}</p></div>
+  if (auth === false) return <Login title="Layar Rumah" onDone={() => { forget(); setAuth(null); loadProfiles() }} />
+  const pick = (id: number) => {
+    setVideos([])
+    remember(id)
+    setCurrent(id)
+    setPicking(false)
+    loadProfiles()
+    if (id === current) loadVideos()
+  }
+  const logout = async () => {
+    try {
+      await api('/auth/logout', 'POST')
+    } catch (e) {
+      return fail(e)
+    }
+    forget()
+    setProfiles([])
+    setPicking(false)
+    setAuth(false)
+  }
+  const picker = (
+    <Profiles profiles={profiles} active={profile} onPick={pick} onChange={loadProfiles} onClose={() => profile && setPicking(false)} onLogout={logout} />
+  )
+  if (!profile) return <div className="center"><p>{error || 'Memuat…'}</p>{auth && picker}</div>
 
   const title = views.find(v => v[0] === view)![1]
   const selected = videos.find(v => v.id === detail)
@@ -130,32 +176,6 @@ export default function Family() {
       fail(e)
     }
   }
-  const pick = (p: Profile) => {
-    try {
-      localStorage.setItem('profile', String(p.id))
-    } catch {}
-    setCurrent(p.id)
-    setPicking(false)
-  }
-  const logout = async () => {
-    if (leaving) return
-    setLeaving(true)
-    try {
-      await api('/auth/logout', 'POST')
-      setPicking(false)
-      setDetail(null)
-      setPlaying(null)
-      setProfiles([])
-      setVideos([])
-      setQuery('')
-      setError('')
-      setAuth(false)
-    } catch (e) {
-      fail(e)
-    } finally {
-      setLeaving(false)
-    }
-  }
   const section = (heading: string, items: Video[]) =>
     items.length > 0 && (
       <section className="sec">
@@ -176,7 +196,7 @@ export default function Family() {
             {views.map(([id, name, icon]) => (
               <a key={id} href={'#' + id} aria-current={view === id ? 'page' : undefined}><Icon name={icon} /><span>{name}</span></a>
             ))}
-            <button type="button" className="logout" onClick={logout} disabled={leaving} aria-label="Keluar dari akun keluarga"><Icon name="logout" /><span>{leaving ? 'Keluar…' : 'Keluar'}</span></button>
+            <button type="button" className="logout" onClick={logout} aria-label="Keluar dari akun keluarga"><Icon name="logout" /><span>Keluar</span></button>
           </div>
         </nav>
         <main>
@@ -257,7 +277,7 @@ export default function Family() {
           onClose={() => { setPlaying(null); loadVideos() }}
         />
       )}
-      {picking && <Profiles profiles={profiles} onPick={pick} onChange={loadProfiles} onLogout={logout} leaving={leaving} onClose={() => setPicking(false)} />}
+      {picking && picker}
     </>
   )
 }

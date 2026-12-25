@@ -1771,7 +1771,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v123 · Linux</p>
+                <p>Home Labs v124 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -2298,11 +2298,15 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                 </button>
               </div>
               <div :class="{ tileset: grid }">
-                <button
+                <div
                   v-for="x in list"
                   :key="x.id"
                   class="entry"
+                  role="button"
+                  tabindex="0"
                   @click="select(x)"
+                  @keydown.enter="select(x)"
+                  @keydown.space.prevent="select(x)"
                 >
                   <img v-if="logos[x.name]" :src="logos[x.name]" alt="" /><span
                     class="symbol"
@@ -2334,6 +2338,7 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                       {{ x.enabled ? "Aktif" : "Dijeda" }}</small
                     ><small v-if="x.state">{{ x.image }}</small></span
                   >
+                  <span v-if="page === 'aplikasi' && x.installed" @click.stop><VisitProject :project="x.id" /></span>
                   <span
                     v-if="page === 'aplikasi'"
                     :class="['badge', { ok: x.installed }]"
@@ -2348,7 +2353,7 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                     aria-label="Detail"
                     >•••</span
                   ><span v-else>{{ x.state || "›" }}</span>
-                </button>
+                </div>
               </div>
               <p v-if="!list.length && !busy && !message && !(page==='backup' && backupTask)">Tidak ada hasil.</p>
             </template>

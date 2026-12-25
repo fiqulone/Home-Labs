@@ -104,7 +104,8 @@ func (m *module) siteReady(ctx context.Context, site projectSite) bool {
 	for key, binds := range inspect.NetworkSettings.Ports {
 		if strings.HasSuffix(key, "/tcp") {
 			for _, bind := range binds {
-				if bind.HostIP == "127.0.0.1" && bind.HostPort == strconv.Itoa(site.port) {
+				hostIP := net.ParseIP(bind.HostIP)
+				if (bind.HostIP == "" || bind.HostIP == "0.0.0.0" || bind.HostIP == "::" || bind.HostIP == "127.0.0.1" || hostIP.IsPrivate()) && bind.HostPort == strconv.Itoa(site.port) {
 					return true
 				}
 			}
@@ -215,6 +216,9 @@ func (m *module) projectURLs(ctx context.Context, out []obj, rows []obj) {
 			}
 			ln, err := net.Listen("tcp", addr)
 			if err != nil {
+				if m.siteReady(ctx, site) {
+					row["visitUrl"] = "http://" + addr
+				}
 				continue
 			}
 			srv := &http.Server{Handler: m.visitHandler(site, addr), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
