@@ -189,7 +189,9 @@ func defaultRoute(family string) (gateway, device, source string) {
 			device = f[i+1]
 		}
 	}
-	if family == "-4" {
+	if addr := deviceAddr(device, family == "-6"); addr != "" {
+		source = addr
+	} else if family == "-4" {
 		source = localIP("udp4", "1.1.1.1:53")
 	} else {
 		source = localIP("udp6", "[2606:4700:4700::1111]:53")
@@ -211,7 +213,7 @@ func pin() {
 	unpin()
 	for _, family := range []string{"-4", "-6"} {
 		gateway, device, source := defaultRoute(family)
-		if device == "" || source == "" {
+		if device == "" || source == "" || isTunnelDev(device) {
 			continue
 		}
 		route := []string{family, "route", "add", "default", "dev", device, "table", table}

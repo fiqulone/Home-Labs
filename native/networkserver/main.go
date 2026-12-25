@@ -59,6 +59,17 @@ type tunnel struct {
 	External bool        `json:"external"`
 }
 
+type pinnedRoute struct {
+	family string
+	prefix string
+}
+
+type watch struct {
+	rx, tx  int64
+	at      time.Time
+	strikes int
+}
+
 type server struct {
 	mu     sync.Mutex
 	dir    string
@@ -66,6 +77,8 @@ type server struct {
 	stats  map[string]*counter
 	failed map[string]string
 	active map[string]bool
+	pins   map[string][]pinnedRoute
+	watch  map[string]*watch
 }
 
 func (s *server) conf(name string) string { return filepath.Join(s.dir, name+".conf") }
@@ -287,7 +300,7 @@ func sanitize(config string) (string, error) {
 	if v["interface.privatekey"] == "" || v["peer.publickey"] == "" {
 		return "", errors.New("File bukan konfigurasi WireGuard yang lengkap.")
 	}
-	blocked := map[string]bool{"preup": true, "postup": true, "predown": true, "postdown": true, "saveconfig": true, "dns": true}
+	blocked := map[string]bool{"preup": true, "postup": true, "predown": true, "postdown": true, "saveconfig": true, "dns": true, "table": true, "fwmark": true}
 	rules := []string{}
 	full := v["peer.allowedips"]
 	add := func(flag, ip string) {
@@ -298,10 +311,10 @@ func sanitize(config string) (string, error) {
 		rules = append(rules, "PostUp = ip "+flag+" rule add "+rule+" || true", "PostDown = ip "+flag+" rule del "+rule+" || true")
 	}
 	if strings.Contains(full, "0.0.0.0/0") {
-		add("-4", localIP("udp4", "1.1.1.1:53"))
+		add("-4", lanIP("-4"))
 	}
 	if strings.Contains(full, "::/0") {
-		add("-6", localIP("udp6", "[2606:4700:4700::1111]:53"))
+		add("-6", lanIP("-6"))
 	}
 	keepalive := v["peer.persistentkeepalive"] != ""
 	out := []string{}
@@ -433,6 +446,8 @@ func (s *server) stop(name string) error {
 			return err
 		}
 	}
+	s.unpinEndpoint(name)
+	delete(s.watch, name)
 	c := s.counter(name)
 	if c.Since != 0 {
 		s.event(name, "Diputuskan")
@@ -466,7 +481,16 @@ func (s *server) connect(name string) error {
 	if s.isOvpn(name) {
 		err = s.startOvpn(name)
 	} else {
+		if data, rerr := os.ReadFile(s.conf(name)); rerr == nil {
+			if cfg, serr := sanitize(string(data)); serr == nil {
+				os.WriteFile(s.conf(name), []byte(cfg), 0600)
+				s.pinEndpoint(name, parse(cfg))
+			}
+		}
 		err = s.wgQuick("up", name)
+		if err != nil {
+			s.unpinEndpoint(name)
+		}
 	}
 	if err != nil {
 		s.failed[name] = err.Error()
@@ -548,7 +572,7 @@ func main() {
 		log.Println("password disimpan")
 		return
 	}
-	s := &server{dir: dir, auth: newAuth(dir), stats: map[string]*counter{}, failed: map[string]string{}, active: map[string]bool{}}
+	s := &server{dir: dir, auth: newAuth(dir), stats: map[string]*counter{}, failed: map[string]string{}, active: map[string]bool{}, pins: map[string][]pinnedRoute{}, watch: map[string]*watch{}}
 	if err := os.MkdirAll(s.dir, 0700); err != nil {
 		log.Fatal(err)
 	}
@@ -578,6 +602,7 @@ func main() {
 			s.mu.Lock()
 			for _, name := range s.names() {
 				s.sample(name)
+				s.guardLoop(name)
 			}
 			s.save()
 			s.mu.Unlock()
