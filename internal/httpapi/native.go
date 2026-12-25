@@ -364,8 +364,8 @@ func (m *module) deployNative(w http.ResponseWriter, r *http.Request, in install
 			return
 		}
 	}
-	if _, e := os.Lstat(dir); !os.IsNotExist(e) {
-		fail(w, 409, "Folder instalasi sudah ada.")
+	if !m.reclaimLeftover(id, dir, false) {
+		fail(w, 409, "Folder instalasi sudah ada dan masih dipakai instalasi aktif. Lepas aplikasi dulu bila ingin memasang ulang.")
 		return
 	}
 	key := strconv.Itoa(in.Port) + "/tcp"

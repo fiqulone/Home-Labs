@@ -108,15 +108,19 @@ var secretToken = regexp.MustCompile(`@\{([a-z]+)\}`)
 
 const dbInitScript = "#!/bin/sh\nset -eu\npsql -v ON_ERROR_STOP=1 --username postgres --dbname postgres <<'EOSQL'\n\\getenv app_password APP_DB_PASSWORD\nCREATE ROLE app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD :'app_password';\nCREATE DATABASE app OWNER app;\nREVOKE CONNECT, TEMPORARY ON DATABASE app FROM PUBLIC;\nREVOKE CONNECT, TEMPORARY ON DATABASE postgres FROM PUBLIC;\nREVOKE CONNECT, TEMPORARY ON DATABASE template1 FROM PUBLIC;\nGRANT CONNECT, TEMPORARY ON DATABASE app TO app;\nEOSQL\n"
 
+func initialPasswordApp(id string) bool {
+	return id == "paperlessngx" || id == "filebrowserquantum" || id == "vaultwarden"
+}
+
 func (in *installRequest) expand(id string, pins pinSet, real bool) (recipe, bool) {
 	t := templates[id]
-	if in.InitialPassword != "" && (id != "paperlessngx" && id != "filebrowserquantum" || !installPassword.MatchString(in.InitialPassword) || strings.Contains(in.InitialPassword, "$")) {
+	if in.InitialPassword != "" && (!initialPasswordApp(id) || !installPassword.MatchString(in.InitialPassword) || strings.Contains(in.InitialPassword, "$")) {
 		return recipe{}, false
 	}
 	main := t.Services["app"]
 	secrets := map[string]string{}
 	resolve := func(v string) string {
-		if (id == "paperlessngx" || id == "filebrowserquantum") && v == "@admin" && in.InitialPassword != "" {
+		if initialPasswordApp(id) && v == "@admin" && in.InitialPassword != "" {
 			return in.InitialPassword
 		}
 		if strings.HasPrefix(v, "$") {

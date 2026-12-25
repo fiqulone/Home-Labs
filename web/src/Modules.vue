@@ -1104,7 +1104,7 @@ async function install() {
     if(!mediaFolder.value.trim()) throw Error("Isi folder media di HOME, contoh Files.");
     Object.assign(body,{initialUsername:initialUsername.value.trim(),initialPassword:initialPassword.value,adminPassword:adminPassword.value,mediaFolder:mediaFolder.value.trim()});
   }
-  if(body.appId==="paperlessngx"||body.appId==="filebrowserquantum"){
+  if(body.appId==="paperlessngx"||body.appId==="filebrowserquantum"||body.appId==="vaultwarden"){
     if(!/^[!-~]{12,128}$/.test(initialPassword.value)||initialPassword.value.includes("$")) throw Error("Gunakan 12–128 karakter ASCII tanpa spasi atau tanda dolar.");
     Object.assign(body,{initialPassword:initialPassword.value});
   }
@@ -1782,7 +1782,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v132 · Linux</p>
+                <p>Home Labs v133 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -2038,7 +2038,7 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                     <label>Kata sandi admin<input class="field" v-model="adminPassword" type="password" required autocomplete="new-password" minlength="8" maxlength="128" /><small>Untuk halaman admin sesudah login keluarga. Wajib berbeda dari kata sandi keluarga.</small></label>
                     <label>Folder media cadangan di HOME<input class="field" v-model="mediaFolder" required autocomplete="off" maxlength="200" placeholder="Files" /><small>Admin dapat memilih video dari File Manager di HOME dan volume data terdaftar. Folder ini hanya-baca, untuk koleksi lama dan saat File Manager tidak tersedia. Image dibangun lokal saat pemasangan, perlu internet.</small></label>
                   </template>
-                  <label v-if="selected.id==='paperlessngx'||selected.id==='filebrowserquantum'">Kata sandi awal admin {{selected.name}}
+                  <label v-if="selected.id==='paperlessngx'||selected.id==='filebrowserquantum'||selected.id==='vaultwarden'">Kata sandi awal admin {{selected.name}}
                     <input class="field" v-model="initialPassword" type="password" required autocomplete="new-password" minlength="12" maxlength="128" />
                     <small>Gunakan 12–128 karakter ASCII tanpa spasi atau tanda dolar. Simpan kata sandi sebelum memasang.</small>
                   </label>

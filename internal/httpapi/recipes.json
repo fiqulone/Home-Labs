@@ -550,7 +550,7 @@
     "depends": []
    }
   },
-  "note": "Pendaftaran umum mati. Gunakan localhost atau proksi HTTPS yang dikelola operator."
+  "note": "Pendaftaran umum mati. Kata sandi awal admin yang diisi menjadi token admin Vaultwarden: buka /admin dengan kata sandi itu untuk mengundang akun pertama. Gunakan localhost atau proksi HTTPS yang dikelola operator."
  },
  "filebrowserquantum": {
   "port": 80,

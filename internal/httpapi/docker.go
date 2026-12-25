@@ -545,8 +545,8 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		}
 		x, ok, allowed = in.layarExpand(media), true, true
 	}
-	if in.InitialPassword != "" && id != layarID && (!locked || id != "paperlessngx" || !installPassword.MatchString(in.InitialPassword) || strings.Contains(in.InitialPassword, "$")) {
-		fail(w, 422, "Kata sandi awal Paperless-ngx harus berisi 12–128 karakter ASCII tanpa spasi atau tanda dolar.")
+	if in.InitialPassword != "" && id != layarID && (!locked || !initialPasswordApp(id) || !installPassword.MatchString(in.InitialPassword) || strings.Contains(in.InitialPassword, "$")) {
+		fail(w, 422, "Kata sandi awal admin harus berisi 12–128 karakter ASCII tanpa spasi atau tanda dolar.")
 		return
 	}
 	if locked {
@@ -571,8 +571,8 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(503)
 		return
 	}
-	if _, e := os.Lstat(dir); !os.IsNotExist(e) {
-		fail(w, 409, "Folder instalasi sudah ada.")
+	if !m.reclaimLeftover(id, dir, true) {
+		fail(w, 409, "Folder instalasi sudah ada dan masih dipakai instalasi aktif. Lepas aplikasi dulu bila ingin memasang ulang.")
 		return
 	}
 	addr := "127.0.0.1:" + strconv.Itoa(in.Port)
@@ -768,7 +768,15 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		m.addDeployment(obj{"name": id, "icon": in.icon, "limits": in.Limits, "ok": state == "ready", "at": time.Now().Unix()})
-		retry := !launch && m.discardStage(stage)
+		retry := false
+		if state != "ready" {
+			if launch {
+				downCtx, downCancel := context.WithTimeout(context.Background(), 2*time.Minute)
+				compose(downCtx, dir, id, "down")
+				downCancel()
+			}
+			retry = m.discardStage(stage) || m.moveStageAside(stage)
+		}
 		if ctx.Err() == context.DeadlineExceeded {
 			problem = "Waktu pemasangan habis. Periksa status layanan dan volume."
 		} else if state == "failed" && !retry && !m.sameStage(stage) {
