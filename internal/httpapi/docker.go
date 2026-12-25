@@ -462,7 +462,7 @@ func pullCompose(ctx context.Context, dir, id string, locked bool) error {
 	return err
 }
 
-var dataGrants = map[string]uint32{"pgadmin4": 5050, "gitea": 1000, "pihole": 1000, "jellyfin": 1500, "filebrowserquantum": 1000}
+var dataGrants = map[string]uint32{"pgadmin4": 5050, "gitea": 1000, "pihole": 1000, "jellyfin": 1500}
 
 func grantedData(id string, locked bool, dir string) bool {
 	if !locked {
@@ -472,13 +472,7 @@ func grantedData(id string, locked bool, dir string) bool {
 	if !ok {
 		return true
 	}
-	if !grantDataUID(dir+"/data/app", uid) {
-		return false
-	}
-	if id == "filebrowserquantum" {
-		return grantDataUID(dir+"/data/app-1", uid)
-	}
-	return true
+	return grantDataUID(dir+"/data/app", uid)
 }
 
 const filebrowserConfig = "http:\n  port: 80\nserver:\n  sources:\n    - path: /folder\nauth:\n  methods:\n    password:\n      enabled: true\n      signup: false\n"
@@ -488,12 +482,46 @@ func prepareFilebrowser(id, dir string) bool {
 		return true
 	}
 	path := dir + "/data/app/config.yaml"
-	if _, err := os.Lstat(path); err == nil {
-		return true
-	} else if !os.IsNotExist(err) {
+	if _, err := os.Lstat(path); err != nil {
+		if !os.IsNotExist(err) || os.WriteFile(path, []byte(filebrowserConfig), 0644) != nil {
+			return false
+		}
+	}
+	if os.Chmod(path, 0644) != nil {
 		return false
 	}
-	return os.WriteFile(path, []byte(filebrowserConfig), 0644) == nil
+	return os.Chmod(dir+"/data/app", 0777) == nil && os.Chmod(dir+"/data/app-1", 0777) == nil
+}
+
+func composeProblem(output, secret string) string {
+	clean := ansiPattern.ReplaceAllString(output, "")
+	if secret != "" {
+		clean = strings.ReplaceAll(clean, secret, "***")
+	}
+	detail := ""
+	for _, line := range strings.Split(clean, "\n") {
+		line = strings.TrimSpace(line)
+		if i := strings.Index(line, " | "); i >= 0 && i < 40 {
+			line = strings.TrimSpace(line[i+3:])
+		}
+		low := strings.ToLower(line)
+		if line == "" || strings.Contains(low, "password") && !strings.Contains(low, "[fatal]") {
+			continue
+		}
+		for _, marker := range []string{"[fatal]", "[error]", "error", "failed", "permission denied", "no such", "cannot", "denied", "exit code"} {
+			if strings.Contains(low, marker) {
+				detail = line
+				break
+			}
+		}
+	}
+	if len(detail) > 300 {
+		detail = detail[:300]
+	}
+	if detail == "" {
+		return "Layanan belum siap. Periksa log dan volume sebelum memasang ulang."
+	}
+	return "Layanan belum siap: " + detail + " Periksa log dan volume sebelum memasang ulang."
 }
 
 func (m *module) customRevision() string {
@@ -757,6 +785,12 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 			problem = "Layanan belum siap. Periksa log dan volume sebelum memasang ulang."
 		}
 		success := launch && ctx.Err() == nil && m.sameStage(stage) && compose(ctx, dir, id, "up", "-d", "--wait") == nil
+		if launch && !success && ctx.Err() == nil {
+			logCtx, logCancel := context.WithTimeout(context.Background(), 30*time.Second)
+			output, _ := dockerCapture(logCtx, dir, "compose", "--project-name", "homelabs-"+id, "-f", "compose.yaml", "logs", "--no-color", "--tail", "80")
+			logCancel()
+			problem = composeProblem(output, in.InitialPassword)
+		}
 		if endpoint := connectorPath(id); success && endpoint != "" {
 			problem = "Layanan belum merespons pada port lokal. Periksa jaringan dan log aplikasi."
 			success = progress("Memeriksa koneksi layanan", "running", false, false) && connectorReady(ctx, in.Port, endpoint)
