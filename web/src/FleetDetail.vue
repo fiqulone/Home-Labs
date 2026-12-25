@@ -37,6 +37,7 @@ async function action(name: string) {
       info.value =
         "RAM " +
         (data.memoryAvailable ? Math.round(data.memory.usage / 1048576) + " MiB" : "—") +
+        (Number.isFinite(data.cpuPercent) ? " · CPU " + data.cpuPercent.toFixed(1) + "%" : "") +
         " · CPU kumulatif " +
         (data.cpu.cpu_usage.total_usage / 1e9).toFixed(2) +
         " detik · PID " +

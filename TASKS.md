@@ -1,5 +1,7 @@
 # Home Labs · Antrean kerja dari v52
 
+**v119:** Visit Projek, nama dan logo aktivitas serta CPU container. [UJI-v119](docs/UJI-v119.md).
+
 **v118:** Perbaikan healthcheck Layar Rumah selesai. Lihat [UJI-v118](docs/UJI-v118.md).
 
 **v117:** Qucloud LAN dan aktivitas deploy native selesai. Uji dari perangkat LAN lain dan login pemilik tertunda. Lihat [UJI-v117](docs/UJI-v117.md).

@@ -152,6 +152,14 @@ func handlerHome(host, dir string, cache *monitor.Cache, share http.Handler, mux
 
 	mod := a.modules(mux, host, home)
 	mod.cache = cache
+	go func() {
+		<-cache.Done
+		mod.visits.Lock()
+		defer mod.visits.Unlock()
+		for _, srv := range mod.visits.servers {
+			srv.Close()
+		}
+	}()
 	mod.reconcile()
 	go mod.watch(cache.Done)
 	go mod.monitorVolumes(cache.Done)

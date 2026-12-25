@@ -137,7 +137,7 @@ async function sample() {
             const cores =
               s.cpu?.online_cpus || s.cpu?.cpu_usage?.percpu_usage?.length || 1;
             const cpu =
-              last && system > last.system && used >= last.used
+              Number.isFinite(s.cpuPercent) ? s.cpuPercent : last && system > last.system && used >= last.used
                 ? (100 * cores * (used - last.used)) / (system - last.system)
                 : undefined;
             next[x.id] = { used, system, cpu, ram: s.memory?.usage };
@@ -217,7 +217,7 @@ onUnmounted(() => {
             .join(" · ")
         }}</small>
         <small v-if="samples[x.id]" class="meters"
-          ><span>CPU {{ samples[x.id].cpu?.toFixed(1) ?? "—" }}%</span
+          ><span>CPU {{ samples[x.id].cpu == null ? "Mengukur…" : samples[x.id].cpu?.toFixed(1) + "%" }}</span
           ><span
             >RAM
             {{

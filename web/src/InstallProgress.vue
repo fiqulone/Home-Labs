@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VisitProject from "./VisitProject.vue";
 import { ref, watch, nextTick, computed } from "vue";
 import headers from "./headers.json";
 const props=defineProps<{job:{state:string;app:string;phase?:string;events?:{elapsed:number;text:string}[];total?:number;completed?:number;cancelable?:boolean;limits?:{cpuMax:number;ramMaxMiB:number}};logo?:string;name:string;status:string;busy:boolean}>();
@@ -31,6 +32,7 @@ function save(){
 <header class="bar"><div class="wrap flex"><button aria-label="Kembali" @click="$emit('hide')" v-html="headers.back"></button><h2>Terminal instalasi</h2></div></header>
 <div class="body"><div class="wrap">
 <div class="hero flex"><img v-if="logo" class="aico" :src="logo" alt=""><div><h1>{{name}}</h1><small>{{job.state==="running"?job.phase:status}}</small></div><span v-if="job.total" id="deployStep">{{job.completed}}/{{job.total}}</span></div>
+<VisitProject v-if="job.state==='ready'" :project="job.app" />
 <div class="progress" role="progressbar" aria-label="Tahap instalasi selesai" :aria-valuemax="job.total" :aria-valuenow="job.completed"><i :style="{width:100*(job.completed||0)/(job.total||1)+'%'}"></i></div>
 <div class="termBox">
 <div class="termTop"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 5 7 7-7 7m9 0h7"/></svg>{{["qucloud","networkserver","vpnmanager"].includes(job.app)?"Layanan native":"docker compose"}}<button aria-label="Unduh log instalasi" @click="save"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg> Log</button></div>

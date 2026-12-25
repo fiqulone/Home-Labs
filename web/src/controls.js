@@ -1,3 +1,4 @@
+import catalogLogos from "./icons.json";
 export function mountDashboard(sample) {
   const $ = (id) => document.getElementById(id);
   let unit="Celsius"
@@ -576,7 +577,7 @@ export function mountDashboard(sample) {
       const name = element(
         "span",
         "deployName",
-        demo && icon ? icon[0] : item.name,
+        demo && icon ? icon[0] : item.displayName || item.name,
       );
       name.title = name.textContent;
       details.append(name);
@@ -585,14 +586,23 @@ export function mountDashboard(sample) {
       svg.setAttribute("aria-hidden", "true");
       svg.setAttribute("class", "projectSymbol");
       svg.innerHTML = icon?.[1] || projectMark;
-      if (typeof item.icon === "string" && item.icon.length < 8192 && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(item.icon)) {
+      const logo = Object.hasOwn(catalogLogos,item.displayName) ? catalogLogos[item.displayName] : null;
+      if (logo || typeof item.icon === "string" && item.icon.length < 8192 && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(item.icon)) {
         const img = document.createElement("img");
         img.className = "projectSymbol";
         img.alt = "";
         img.addEventListener("error", () => img.replaceWith(svg), { once: true });
-        img.src = item.icon;
+        img.src = logo || item.icon;
         row.append(img, details);
       } else row.append(svg, details);
+      const active = running ? item : activityData.deployments?.find(x=>x.name===item.name || x.name==="homelabs-"+item.name);
+      if ((running || item.ok) && /^https?:\/\//.test(active?.visitUrl)) {
+        const link=element("a","visitProject","Visit Projek ↗");
+        link.href=active.visitUrl;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        details.append(link);
+      }
       if (running) {
         details.append(
           element("span", "deployQty", item.native ? "Layanan native" : item.containers + " container"),
@@ -629,6 +639,7 @@ export function mountDashboard(sample) {
       pageIndex,
       items.length,
       slice,
+      activityData.deployments,
       message,
     ]);
     if (resetScroll) $("historyScroll").scrollTop = 0;
@@ -664,7 +675,7 @@ export function mountDashboard(sample) {
     renderPage();
     const { items, message } = selectDeployments(activeOnly ? "active" : "all");
     const preview = items.slice(0, 3);
-    const snapshot = JSON.stringify([activeOnly, preview, message]);
+    const snapshot = JSON.stringify([activeOnly, preview, message, active]);
     if (deploySnapshot === snapshot) return;
     deploySnapshot = snapshot;
     $("deployMessage").textContent = message;

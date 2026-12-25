@@ -3008,3 +3008,6 @@
       }
 
 #app{display:contents} #logout{padding:7px 0;color:inherit;font-weight:600;background:none;border:none;cursor:pointer}
+.visitProject {display:inline-flex;align-items:center;color:var(--accentText,#1158a5);font-size:13px;font-weight:700;text-decoration:none;padding:6px 0;white-space:nowrap}
+.deployDetails .visitProject {order:3;padding:2px 0;font-size:12px}
+.visitProject:hover {text-decoration:underline}

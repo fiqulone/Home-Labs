@@ -7,7 +7,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-PANEL_VERSION = 118
+PANEL_VERSION = 119
 KNOWN_VERSIONS = [40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 105, 106]
 KNOWN = ", ".join("v"+str(n) for n in KNOWN_VERSIONS)
 parser = argparse.ArgumentParser(description="Pasang atau lepaskan biner Home Labs v%d untuk pengguna Linux saat ini." % PANEL_VERSION)

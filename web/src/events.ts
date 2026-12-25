@@ -40,7 +40,7 @@ type Panel = {
 };
 export function connect(panel: Panel) {
   const stream = new EventSource("/_core/events");
-  type ActiveDeploy = {name:string; containers:number; count:number; native?:boolean; icon?:string};
+  type ActiveDeploy = {displayName?:string; visitUrl?:string; name:string; containers:number; count:number; native?:boolean; icon?:string};
   let activity: unknown, deployments: ActiveDeploy[] | undefined;
   let refreshID = 0;
   async function refresh() {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VisitProject from "./VisitProject.vue";
 import { showLogin } from "./session";
 import InstallProgress from "./InstallProgress.vue";
 import PortFields from "./PortFields.vue";
@@ -1763,7 +1764,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v118 · Linux</p>
+                <p>Home Labs v119 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -1933,6 +1934,7 @@ function begin() {
                   Hapus versi
                 </button>
               </div>
+              <VisitProject v-if="page === 'container' && selected.managed && selected.project" :project="selected.project" />
               <FleetDetail
                 v-if="page === 'container' && selected.managed"
                 :id="selected.id"
@@ -1978,7 +1980,7 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                   </details></template
                 >
                 <p v-if="selected.installed">
-                  Terpasang · Kelola melalui Container
+                  Terpasang · Kelola melalui Container <VisitProject :project="selected.id" />
                 </p>
                 <template v-else-if="selected.ready"
                   ><label>Port lokal</label

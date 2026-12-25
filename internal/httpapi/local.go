@@ -24,6 +24,7 @@ import (
 
 type obj = map[string]any
 type module struct {
+	visits     projectVisits
 	images     imageCache
 	backupJobs sync.Map
 	reserved   map[string]bool

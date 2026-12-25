@@ -292,6 +292,8 @@ func (m *module) docker(w http.ResponseWriter, r *http.Request) {
 			for n, k := range counts {
 				out = append(out, obj{"name": n, "count": k, "containers": k, "icon": icons[n]})
 			}
+			projectLabels(out)
+			m.projectURLs(r.Context(), out, rows)
 			send(w, out)
 			return
 		}
@@ -386,7 +388,9 @@ func (m *module) docker(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	case strings.HasSuffix(path, "/history"):
-		send(w, m.history())
+		history := m.history()
+		projectLabels(history)
+		send(w, history)
 		return
 	case strings.HasPrefix(path, "/_core/jobs/"):
 		if safeName.MatchString(id) {

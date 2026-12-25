@@ -95,6 +95,13 @@ type blkioEntry struct {
 	Value *uint64 `json:"value"`
 }
 
+type previousCPU struct {
+	Usage struct {
+		Total *uint64 `json:"total_usage"`
+	} `json:"cpu_usage"`
+	System uint64 `json:"system_cpu_usage"`
+}
+
 func containerStats(b []byte) (obj, bool) {
 	var typed struct {
 		CPU *struct {
@@ -143,6 +150,7 @@ func containerStats(b []byte) (obj, bool) {
 		} `json:"pids_stats"`
 	}
 	var raw struct {
+		Previous json.RawMessage `json:"precpu_stats"`
 		CPU      json.RawMessage `json:"cpu_stats"`
 		Memory   json.RawMessage `json:"memory_stats"`
 		Networks json.RawMessage `json:"networks"`
@@ -166,7 +174,19 @@ func containerStats(b []byte) (obj, bool) {
 			}
 		}
 	}
-	return obj{"cpu": raw.CPU, "memory": raw.Memory, "networks": raw.Networks, "blockIO": raw.BlockIO, "pids": raw.Pids, "memoryAvailable": typed.Memory != nil && typed.Memory.Usage != nil, "pidsAvailable": typed.Pids != nil && typed.Pids.Current != nil}, true
+	out := obj{"cpu": raw.CPU, "memory": raw.Memory, "networks": raw.Networks, "blockIO": raw.BlockIO, "pids": raw.Pids, "memoryAvailable": typed.Memory != nil && typed.Memory.Usage != nil, "pidsAvailable": typed.Pids != nil && typed.Pids.Current != nil}
+	var prev previousCPU
+	cur := typed.CPU
+	if json.Unmarshal(raw.Previous, &prev) == nil && prev.Usage.Total != nil && prev.System > 0 && cur.SystemCPUUsage > prev.System && *cur.Usage.TotalUsage >= *prev.Usage.Total {
+		cores := cur.OnlineCPUs
+		if cores == 0 {
+			cores = uint64(len(cur.Usage.PercpuUsage))
+		}
+		if cores > 0 {
+			out["cpuPercent"] = 100 * float64(cores) * float64(*cur.Usage.TotalUsage-*prev.Usage.Total) / float64(cur.SystemCPUUsage-prev.System)
+		}
+	}
+	return out, true
 }
 func (m *module) fleet(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
@@ -237,7 +257,7 @@ func (m *module) fleet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.HasSuffix(path, "/stats") {
-		b, e := m.engine(r.Context(), "GET", "/containers/"+id+"/stats?stream=false&one-shot=true")
+		b, e := m.engine(r.Context(), "GET", "/containers/"+id+"/stats?stream=false")
 		if e != nil {
 			switch engineStatus(e) {
 			case 404:
