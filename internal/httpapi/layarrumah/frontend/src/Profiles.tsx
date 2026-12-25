@@ -1,16 +1,18 @@
 import { useState, type FormEvent } from 'react'
 import { api, message, type Profile } from './api'
 import { Mascot, mascots } from './Mascot'
-import { Modal } from './ui'
+import { Icon, Modal } from './ui'
 
 type Props = {
   profiles: Profile[]
   onPick: (p: Profile) => void
   onChange: () => Promise<void>
+  onLogout: () => Promise<void>
+  leaving: boolean
   onClose: () => void
 }
 
-export function Profiles({ profiles, onPick, onChange, onClose }: Props) {
+export function Profiles({ profiles, onPick, onChange, onLogout, leaving, onClose }: Props) {
   const [managing, setManaging] = useState(false)
   const [editing, setEditing] = useState<Partial<Profile> | null>(null)
   const [error, setError] = useState('')
@@ -78,7 +80,10 @@ export function Profiles({ profiles, onPick, onChange, onClose }: Props) {
               </button>
             )}
           </div>
-          <button className="btn" onClick={() => setManaging(!managing)}>{managing ? 'Selesai' : 'Kelola profil'}</button>
+          <div className="actions profile-actions">
+            <button className="btn" onClick={() => setManaging(!managing)}>{managing ? 'Selesai' : 'Kelola profil'}</button>
+            <button className="btn" onClick={onLogout} disabled={leaving} aria-label="Keluar dari akun keluarga"><Icon name="logout" />{leaving ? 'Keluar…' : 'Keluar'}</button>
+          </div>
         </>
       )}
     </Modal>

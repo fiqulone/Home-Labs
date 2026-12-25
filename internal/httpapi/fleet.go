@@ -227,6 +227,10 @@ func (m *module) fleet(w http.ResponseWriter, r *http.Request) {
 		m.stream(w, r, "job", func() (any, bool) { var x obj; readJSON(file, &x); return x, x["state"] != "running" })
 		return
 	}
+	if strings.HasSuffix(path, "/update") && strings.Contains(path, "/installations/") {
+		m.updateLayar(w, r)
+		return
+	}
 	if strings.Contains(path, "/installations") {
 		m.installations(w, r)
 		return

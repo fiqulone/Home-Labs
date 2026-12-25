@@ -69,6 +69,7 @@ Dashboard memakai satu aliran SSE bersama. Hindari membuat koneksi terpisah untu
 | GET | `/_core/installations` | Daftar instalasi terkelola |
 | GET | `/_core/installations/{id}` | Detail satu instalasi |
 | PATCH | `/_core/installations/{id}/resources` | Memperbarui batas CPU dan RAM |
+| POST | `/_core/installations/{id}/update` | Memperbarui aplikasi lokal terpasang dan mengembalikan ID pekerjaan |
 | GET | `/_core/installations/{id}/removal-plan` | Meninjau dampak penghapusan |
 | DELETE | `/_core/installations/{id}` | Menghapus instalasi setelah verifikasi rencana dan konfirmasi |
 | GET | `/_core/jobs/{id}` | Progres atau hasil pekerjaan |

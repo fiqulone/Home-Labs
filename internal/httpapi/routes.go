@@ -10,6 +10,7 @@ func (m *module) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /_core/installations", m.fleet)
 	mux.HandleFunc("GET /_core/installations/{id}", m.fleet)
 	mux.HandleFunc("PATCH /_core/installations/{id}/resources", m.fleet)
+	mux.HandleFunc("POST /_core/installations/{id}/update", m.fleet)
 	mux.HandleFunc("GET /_core/installations/{id}/removal-plan", m.fleet)
 	mux.HandleFunc("DELETE /_core/installations/{id}", m.fleet)
 	mux.HandleFunc("GET /_core/jobs/{id}/events", m.fleet)

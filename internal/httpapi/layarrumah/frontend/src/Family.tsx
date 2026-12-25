@@ -51,6 +51,7 @@ export default function Family() {
   const [genre, setGenre] = useState('Semua')
   const [detail, setDetail] = useState<string | null>(null)
   const [playing, setPlaying] = useState<Video | null>(null)
+  const [leaving, setLeaving] = useState(false)
   const [error, setError] = useState('')
 
   const fail = useCallback((e: unknown) => {
@@ -136,6 +137,25 @@ export default function Family() {
     setCurrent(p.id)
     setPicking(false)
   }
+  const logout = async () => {
+    if (leaving) return
+    setLeaving(true)
+    try {
+      await api('/auth/logout', 'POST')
+      setPicking(false)
+      setDetail(null)
+      setPlaying(null)
+      setProfiles([])
+      setVideos([])
+      setQuery('')
+      setError('')
+      setAuth(false)
+    } catch (e) {
+      fail(e)
+    } finally {
+      setLeaving(false)
+    }
+  }
   const section = (heading: string, items: Video[]) =>
     items.length > 0 && (
       <section className="sec">
@@ -156,6 +176,7 @@ export default function Family() {
             {views.map(([id, name, icon]) => (
               <a key={id} href={'#' + id} aria-current={view === id ? 'page' : undefined}><Icon name={icon} /><span>{name}</span></a>
             ))}
+            <button type="button" className="logout" onClick={logout} disabled={leaving} aria-label="Keluar dari akun keluarga"><Icon name="logout" /><span>{leaving ? 'Keluar…' : 'Keluar'}</span></button>
           </div>
         </nav>
         <main>
@@ -236,7 +257,7 @@ export default function Family() {
           onClose={() => { setPlaying(null); loadVideos() }}
         />
       )}
-      {picking && <Profiles profiles={profiles} onPick={pick} onChange={loadProfiles} onClose={() => setPicking(false)} />}
+      {picking && <Profiles profiles={profiles} onPick={pick} onChange={loadProfiles} onLogout={logout} leaving={leaving} onClose={() => setPicking(false)} />}
     </>
   )
 }

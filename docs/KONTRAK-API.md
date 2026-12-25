@@ -62,6 +62,7 @@ Tampilan mengikuti [Aplikasi v9](../Home-Labs-Aplikasi-v9.html). Gunakan metode 
 | `POST /_core/deployments` | Pakai ID rencana dan kunci idempotensi. Validasi ulang sebelum eksekusi. |
 | `GET /_core/installations/{id}/removal-plan` | Tampilkan cakupan penghapusan dan token konfirmasi singkat terikat sesi, ID dan manifest. |
 | `DELETE /_core/installations/{id}` | Verifikasi izin, token dan nama. Gunakan ID internal untuk mencari lokasi. Tolak jalur dari klien. |
+| `POST /_core/installations/{id}/update` | Khusus aplikasi image lokal Layar Rumah. Sinkronkan source tertanam panel, bangun image, buat ulang container, pertahankan data, konfigurasi, batas, dan maksud berjalan/berhenti. Kembalikan ID pekerjaan. |
 | `GET /_core/jobs/{id}` | Kembalikan progres atau hasil akhir yang aman ditampilkan. |
 
 Sesudah pekerjaan selesai, muat ulang status katalog. Tampilkan Terpasang hanya setelah server mengonfirmasi instalasi. Jika gagal, tampilkan alasan singkat dan izinkan percobaan ulang. Jika sumber status tidak tersedia, hindari menganggap aplikasi belum terpasang. Layanan yang berhenti tetap terpasang. Simulasi HTML tidak menjalankan permintaan ini.

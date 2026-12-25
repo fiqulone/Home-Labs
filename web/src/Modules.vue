@@ -1142,6 +1142,12 @@ async function startInstall() {
   await track(job.jobId);
   visibleJob.value=true;
 }
+async function updateLayar() {
+  const job = await request("installations/layarrumah/update", {}, "POST");
+  localStorage.setItem("hl-job", job.jobId);
+  await track(job.jobId);
+  visibleJob.value=true;
+}
 type DeploymentJob={app:string;state:string;phase?:string;retry?:boolean;cancelable?:boolean;total?:number;completed?:number;events?:{elapsed:number;text:string}[];limits?:Limits};
 const visibleJob=ref(false), progressJob=ref<DeploymentJob>(), jobNotice=ref("");
 const jobTitle=computed(()=>items.value.find(item=>item.id===progressJob.value?.app)?.name||progressJob.value?.app||"");
@@ -1765,7 +1771,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v120 · Linux</p>
+                <p>Home Labs v121 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -1982,6 +1988,7 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                 >
                 <p v-if="selected.installed">
                   Terpasang · Kelola melalui Container <VisitProject :project="selected.id" />
+                  <button v-if="selected.id==='layarrumah'" class="primary" @click="run(updateLayar)">Perbarui aplikasi</button>
                 </p>
                 <template v-else-if="selected.ready"
                   ><label>Port lokal</label

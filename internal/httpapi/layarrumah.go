@@ -1,12 +1,17 @@
 package httpapi
 
 import (
+	"context"
+	"crypto/rand"
 	"embed"
 	"fmt"
 	"io/fs"
+	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 //go:embed all:layarrumah
@@ -126,7 +131,10 @@ func (in *installRequest) layarExpand(media string) recipe {
 }
 
 func extractLayarSource(dir string) bool {
-	root := dir + "/source"
+	return extractLayarSourceTo(dir + "/source")
+}
+
+func extractLayarSourceTo(root string) bool {
 	if os.Mkdir(root, 0700) != nil {
 		return false
 	}
@@ -156,6 +164,192 @@ func extractLayarSource(dir string) bool {
 		return nil
 	})
 	return ok && regular(root+"/Dockerfile") && regular(root+"/backend/main.go") && regular(root+"/frontend/package.json")
+}
+
+func syncLayarSource(dir string) bool {
+	source := dir + "/source"
+	info, e := os.Lstat(source)
+	if e != nil && !os.IsNotExist(e) || e == nil && !info.IsDir() {
+		return false
+	}
+	next := dir + "/.source-next-" + rand.Text()
+	old := dir + "/.source-old-" + rand.Text()
+	if !extractLayarSourceTo(next) {
+		os.RemoveAll(next)
+		return false
+	}
+	if e == nil && os.Rename(source, old) != nil {
+		os.RemoveAll(next)
+		return false
+	}
+	if os.Rename(next, source) != nil {
+		if e == nil {
+			os.Rename(old, source)
+		}
+		os.RemoveAll(next)
+		return false
+	}
+	if e == nil {
+		os.RemoveAll(old)
+	}
+	return syncDir(dir) == nil && regular(source+"/frontend/src/Family.tsx")
+}
+
+func (m *module) composeLayar(ctx context.Context, dir string, args ...string) error {
+	files := []string{"-f", "compose.yaml"}
+	if _, e := os.Lstat(dir + "/compose.override.yaml"); e == nil {
+		state, ok := m.resources(ctx, layarID, m.dir+"/installed-"+layarID, "app")
+		if !ok || !overrideAllowed(dir+"/compose.override.yaml", "app", state) {
+			return os.ErrInvalid
+		}
+		files = append(files, "-f", "compose.override.yaml")
+	} else if !os.IsNotExist(e) {
+		return e
+	}
+	cmd := exec.CommandContext(ctx, "docker", append([]string{"--host", "unix://" + socket(), "compose", "--project-name", "homelabs-" + layarID}, append(files, args...)...)...)
+	cmd.Dir = dir
+	return cmd.Run()
+}
+
+func (m *module) updateLayar(w http.ResponseWriter, r *http.Request) {
+	m.lock.Lock()
+	defer m.lock.Unlock()
+	if r.PathValue("id") != layarID || !m.owned(layarID) || socket() == "" {
+		fail(w, 409, "Layar Rumah belum terpasang atau Docker Engine tidak tersedia.")
+		return
+	}
+	if m.reserved == nil {
+		m.reserved = map[string]bool{}
+	}
+	if m.reserved["update-"+layarID] {
+		fail(w, 409, "Pembaruan Layar Rumah sedang berjalan.")
+		return
+	}
+	dir := m.appDir(layarID)
+	plan, installed, ok := m.movedCandidate(layarID)
+	service, exists := plan.Services["app"]
+	if !ok || !exists || len(plan.Services) != 1 {
+		fail(w, 409, "Identitas instalasi Layar Rumah perlu diperiksa.")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	rows, e := m.containers(ctx)
+	cancel()
+	if e != nil {
+		engineUnavailable(w)
+		return
+	}
+	var current obj
+	for _, row := range rows {
+		if row["project"] == "homelabs-"+layarID {
+			if current != nil || row["service"] != "app" || row["id"] != service.ID {
+				fail(w, 409, "Container Layar Rumah tidak cocok dengan catatan instalasi.")
+				return
+			}
+			current = row
+		}
+	}
+	if current == nil || current["state"] == "restarting" || current["state"] == "dead" {
+		fail(w, 409, "Container Layar Rumah belum dapat diperbarui dari status saat ini.")
+		return
+	}
+	manifest := digest(dir + "/compose.yaml")
+	inode := identity(dir).Ino
+	enabled := service.Enabled
+	job := rand.Text()
+	file := m.dir + "/job-" + job
+	started := time.Now()
+	entries := []obj{}
+	progress := func(phase, state string, cancelable, retry bool) bool {
+		entries = append(entries, obj{"text": phase, "elapsed": int(time.Since(started).Seconds())})
+		done := len(entries) - 1
+		if state == "ready" {
+			done = 4
+		}
+		return atomicWrite(file, obj{"kind": "deployment", "state": state, "app": layarID, "phase": phase, "events": entries, "completed": done, "total": 4, "cancelable": cancelable, "retry": retry}) == nil
+	}
+	if !progress("Menyiapkan source Layar Rumah", "running", true, false) {
+		fail(w, 503, "Jurnal pembaruan gagal dibuat.")
+		return
+	}
+	m.reserved["update-"+layarID] = true
+	jobCtx, stop := context.WithTimeout(context.Background(), 32*time.Minute)
+	m.cancel[job] = stop
+	go func() {
+		defer stop()
+		problem := "Pembaruan Layar Rumah gagal. Periksa internet, Docker Engine, dan log container."
+		success := syncLayarSource(dir) && m.owned(layarID) && digest(dir+"/compose.yaml") == manifest && identity(dir).Ino == inode
+		if success {
+			success = progress("Membangun image Layar Rumah", "running", true, false) && m.composeLayar(jobCtx, dir, "config", "-q") == nil && m.composeLayar(jobCtx, dir, "build", "app") == nil
+		}
+		m.lock.Lock()
+		delete(m.cancel, job)
+		if success && jobCtx.Err() == nil && m.owned(layarID) && digest(dir+"/compose.yaml") == manifest && identity(dir).Ino == inode {
+			success = progress("Membuat ulang container Layar Rumah", "running", false, false)
+			if success {
+				args := []string{"up", "-d", "--wait", "--force-recreate", "--no-deps", "app"}
+				if !enabled {
+					args = []string{"up", "--no-start", "--force-recreate", "--no-deps", "app"}
+				}
+				recreateCtx, recreateCancel := context.WithTimeout(context.Background(), 5*time.Minute)
+				success = m.composeLayar(recreateCtx, dir, args...) == nil
+				recreateCancel()
+			}
+			rows, e := m.containers(context.Background())
+			var next obj
+			if e == nil {
+				for _, row := range rows {
+					if row["project"] == "homelabs-"+layarID {
+						if next != nil || row["service"] != "app" {
+							next = nil
+							break
+						}
+						next = row
+					}
+				}
+			}
+			identified := false
+			if next != nil {
+				containerID, _ := next["id"].(string)
+				inspect, valid := m.inspectContainer(context.Background(), layarID, "app", containerID)
+				state, _ := next["state"].(string)
+				if valid && validBinds(service, inspect.Mounts) && (!enabled || state == "running") && (enabled || state == "created" || state == "exited") {
+					service.ID = containerID
+					service.Missing = ""
+					service.Attempt = ""
+					plan.Services["app"] = service
+					identified = m.writeMovedIdentity(layarID, plan, installed)
+				}
+			}
+			if success && identified {
+				var saved struct {
+					Limits        *installLimits
+					ServiceLimits map[string]installLimits
+				}
+				readJSON(m.dir+"/installed-"+layarID, &saved)
+				success = m.installedLimits(context.Background(), layarID, installRequest{Limits: saved.Limits, ServiceLimits: saved.ServiceLimits})
+			} else {
+				success = false
+			}
+		} else {
+			success = false
+		}
+		delete(m.reserved, "update-"+layarID)
+		state := "failed"
+		phase := problem
+		if jobCtx.Err() == context.Canceled {
+			state = "cancelled"
+			phase = "Pembaruan Layar Rumah dibatalkan"
+		} else if success {
+			state = "ready"
+			phase = "Layar Rumah diperbarui"
+			m.record("Layar Rumah diperbarui", layarID)
+			m.checkSoon()
+		}
+		progress(phase, state, false, state != "ready")
+		m.lock.Unlock()
+	}()
+	send(w, obj{"jobId": job})
 }
 
 func resolveBind(dir, source string) string {

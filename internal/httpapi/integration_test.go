@@ -32,7 +32,7 @@ func TestInventory(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(routes) != 121 {
+	if len(routes) != 122 {
 		t.Fatal(len(routes))
 	}
 	for _, pair := range routes {
