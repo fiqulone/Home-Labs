@@ -70,7 +70,8 @@ async function action(name: string) {
       );
       info.value = "Batas diterapkan pada container aktif.";
     }
-    if (name === "delete" && (await remove(install))) emit("removed");
+    if (name === "delete" && (await remove(install, "permanent"))) emit("removed");
+    if (name === "keep" && (await remove(install, "keep-data"))) emit("removed");
     if (name === "shell") {
       await request("security/reauthenticate", {
         currentPassword: password.value,
@@ -123,5 +124,6 @@ async function action(name: string) {
       placeholder="Kode 2FA jika aktif"
     /><button @click="action('shell')">Buka terminal</button>
   </details>
-  <button @click="action('delete')">Hapus instalasi permanen</button>
+  <button @click="action('keep')">Lepas instalasi (data tetap)</button>
+  <button @click="action('delete')">Hapus permanen (data terhapus)</button>
 </template>

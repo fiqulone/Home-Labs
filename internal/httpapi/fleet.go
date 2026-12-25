@@ -423,6 +423,14 @@ func (m *module) installations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	removal := strings.HasSuffix(r.URL.Path, "/removal-plan") || r.Method == "DELETE"
+	mode := removalMode(r)
+	if removal && mode == "" {
+		fail(w, 422, "Pilih lepas dengan data tetap atau hapus permanen.")
+		return
+	}
+	if removal && m.removeNativeApp(w, r, id, mode) {
+		return
+	}
 	plan, journal, allowed := m.removalAllowed(id)
 	if !m.owned(id) && !(removal && allowed) {
 		fail(w, 409, "Identitas instalasi perlu diperiksa.")
@@ -494,7 +502,7 @@ func (m *module) installations(w http.ResponseWriter, r *http.Request) {
 	if _, e := os.Lstat(dir); e == nil && !m.cleanTree(dir) {
 		blocked = true
 	}
-	if !m.confirm(w, r, id, version, blocked) {
+	if !m.confirmExtra(w, r, id, version+"|"+mode, blocked, m.removalPlanExtra(id, dir, mode)) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
@@ -565,10 +573,35 @@ func (m *module) installations(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if !m.finishRemoval(id, dir, meta) {
+	firewall := m.installedFirewallRecord(id)
+	kept := ""
+	if mode == "keep-data" {
+		var ok bool
+		if _, e := os.Lstat(dir); e == nil {
+			kept, ok = m.finishKeepData(id, dir, meta)
+		} else {
+			ok = removeIfPresent(meta) && removeIfPresent(m.dir+"/resume-"+id) && removeIfPresent(m.dir+"/removing-"+id)
+		}
+		if !ok {
+			fail(w, 409, "Pelepasan belum selesai.")
+			return
+		}
+	} else if !m.finishRemoval(id, dir, meta) {
 		fail(w, 409, "Pembersihan belum selesai.")
 		return
 	}
+	if closed := m.closeDeployFirewall(ctx, id, firewall); strings.Contains(closed, "belum bisa ditutup") {
+		m.record(closed, id)
+	}
+	if mode == "keep-data" {
+		m.record("Aplikasi dilepas, data tetap di "+kept, id)
+	} else {
+		m.record("Aplikasi dihapus permanen", id)
+	}
 	m.checkSoon()
+	if mode == "keep-data" {
+		send(w, obj{"ok": true, "mode": mode, "keptData": kept})
+		return
+	}
 	w.WriteHeader(204)
 }

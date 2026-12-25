@@ -20,21 +20,21 @@ export async function request(
     throw Error(result.error || "Permintaan ditolak (" + r.status + ").");
   return result;
 }
-export async function remove(path: string) {
-  const plan = await request(path + "/removal-plan");
+export async function remove(path: string, mode = "permanent") {
+  const plan = await request(path + "/removal-plan?mode=" + mode);
   if (plan.blocked)
     throw Error("Dilindungi atau masih digunakan. Penghapusan diblokir.");
-  if (
-    await askText(
-      "Hapus permanen " + plan.name + "? Ketik nama persis untuk melanjutkan.", plan.name,
-    ) !== plan.name
-  )
-    return false;
-  await request(path, undefined, "DELETE", {
+  const ports = plan.ports?.length ? " Aturan firewall port " + plan.ports.join(", ") + " akan ditutup." : "";
+  const message = mode === "keep-data"
+    ? "Lepas " + plan.name + "? Aplikasi berhenti." + ports + " Data tetap disimpan di folder terpisah" + (plan.folder ? " dari " + plan.folder : "") + " dan tidak terhapus. Ketik nama persis untuk melanjutkan."
+    : "Hapus permanen " + plan.name + "? Aplikasi dan seluruh datanya" + (plan.folder ? " di " + plan.folder : "") + " akan terhapus permanen dan tidak bisa dibatalkan." + ports + " Ketik nama persis untuk melanjutkan.";
+  if (await askText(message, plan.name) !== plan.name) return false;
+  const result = await request(path, undefined, "DELETE", {
     "X-Confirmation-Token": plan.confirmationToken,
     "X-Confirm-Name": plan.name,
+    "X-Removal-Mode": mode,
   });
-  return true;
+  return result?.keptData ? result : true;
 }
 export async function passkey(create: boolean) {
   if (

@@ -4,10 +4,10 @@
 
 | Penanda | Posisi terakhir |
 |---|---|
-| Tahap | Rilis GitHub v1.1.13 · build internal 124 · 25 Desember 2026 |
-| Fitur aktif | Layar Rumah terbaru, File Manager semua storage terdeteksi, Visit aplikasi terpasang. |
-| Status | [TASKS.md](TASKS.md), [UJI-v124](docs/UJI-v124.md), [UJI-v123](docs/UJI-v123.md), [UJI-v122](docs/UJI-v122.md), [UJI-v121](docs/UJI-v121.md), [UJI-v120](docs/UJI-v120.md), [UJI-v119](docs/UJI-v119.md), [UJI-v118](docs/UJI-v118.md), [UJI-v117](docs/UJI-v117.md), [UJI-v116](docs/UJI-v116.md), [UJI-v115](docs/UJI-v115.md), [UJI-v114](docs/UJI-v114.md), [UJI-v113](docs/UJI-v113.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
-| Terakhir selesai | v123: build image Layar Rumah di luar batas container, serial hemat memori, sebab error asli, source.go backend File Manager ditambahkan. v121: menu Keluar akun keluarga Layar Rumah dan tombol Perbarui aplikasi untuk rebuild image lokal tanpa menghapus data. |
+| Tahap | Rilis GitHub v1.1.14 · build internal 125 · 25 Desember 2026 |
+| Fitur aktif | Firewall port tiap deploy dibuka otomatis dan ditutup saat aplikasi dilepas/dihapus; lepas data tetap vs hapus permanen di katalog. |
+| Status | [TASKS.md](TASKS.md), [UJI-v125](docs/UJI-v125.md), [UJI-v124](docs/UJI-v124.md), [UJI-v123](docs/UJI-v123.md), [UJI-v122](docs/UJI-v122.md), [UJI-v121](docs/UJI-v121.md), [UJI-v120](docs/UJI-v120.md), [UJI-v119](docs/UJI-v119.md), [UJI-v118](docs/UJI-v118.md), [UJI-v117](docs/UJI-v117.md), [UJI-v116](docs/UJI-v116.md), [UJI-v115](docs/UJI-v115.md), [UJI-v114](docs/UJI-v114.md), [UJI-v113](docs/UJI-v113.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
+| Terakhir selesai | v125: deploy membuka ufw/firewalld/nftables/iptables port aplikasi (komentar homelabs, tujuan IP LAN, idempoten, instalasi lama dibuka saat panel mulai), gagal deploy ditutup lagi; katalog aplikasi terpasang ada Lepas aplikasi (data tetap, folder .dilepas) dan Hapus permanen (data terhapus) dengan konfirmasi ketik nama terikat mode, native bisa dilepas/dihapus, firewall ditutup. v123: build image Layar Rumah di luar batas container, serial hemat memori, sebab error asli, source.go backend File Manager ditambahkan. v121: menu Keluar akun keluarga Layar Rumah dan tombol Perbarui aplikasi untuk rebuild image lokal tanpa menghapus data. |
 | Sebelumnya | v1.1.9: form install Layar Rumah meminta nama pengguna keluarga secara jelas (bawaan keluarga, boleh diganti, APP_USER, ringkasan menampilkan nama login); login nyata keluarga 200, salah 401, pilihan 200. |
 | Sebelumnya | v119: Visit Projek, identitas aktivitas katalog, CPU dua sampel Docker. |
 | Sebelumnya | v1.1.7: perbaikan pemeriksaan kesehatan Layar Rumah pada image Debian. |
@@ -253,6 +253,6 @@ Pertahankan satu penanda utama di atas. Ganti isinya sesuai keadaan aktual, lalu
 
 ## Sidik pemeriksaan
 
-Proyek `963be1ab02fcb210642ffe94b089320d09789a58ea0c523680a6fb1f476b54a0`
+Proyek `6904e51fbad4dfd025005b13018aeab4a51fa794dc5835860135386f02d8135a`
 
-Catatan `74e4ecf78ce9b94e2691b2297d980bc8d8430edfdf91db5ffa6ee598419d4c23`
+Catatan `2fcc044d0ed5fdd3cec64e675f351a20d6fa009ad561474e5a906f4bb3ef9282`

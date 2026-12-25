@@ -616,13 +616,14 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		phases++
 	}
 	draft := ""
+	firewall := firewallRecord{}
 	progress := func(phase, state string, cancellable, retry bool) bool {
 		entries = append(entries, obj{"text": phase, "elapsed": int(time.Since(started).Seconds())})
 		done := len(entries) - 1
 		if state == "ready" {
 			done = phases
 		}
-		return atomicWrite(file, obj{"kind": "deployment", "draft": draft, "state": state, "app": id, "phase": phase, "events": entries, "completed": done, "total": phases, "cancelable": cancellable, "retry": retry, "limits": in.Limits}) == nil
+		return atomicWrite(file, obj{"kind": "deployment", "draft": draft, "state": state, "app": id, "phase": phase, "events": entries, "completed": done, "total": phases, "cancelable": cancellable, "retry": retry, "limits": in.Limits, "firewall": firewall}) == nil
 	}
 	if os.Mkdir(dir+"/data", 0700) != nil || os.Mkdir(dir+"/config", 0700) != nil || atomicWrite(dir+"/compose.yaml", spec) != nil || !progress("Menyiapkan penyimpanan", "running", false, false) {
 		fail(w, 500, "Persiapan gagal.")
@@ -663,6 +664,21 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, key := range keys {
 		m.reserved[key] = true
+	}
+	firewallPorts := []firewallPort{}
+	for _, port := range in.bindings {
+		firewallPorts = append(firewallPorts, firewallPort{port, "tcp"})
+	}
+	for _, port := range in.udp {
+		firewallPorts = append(firewallPorts, firewallPort{port, "udp"})
+	}
+	if len(firewallPorts) == 0 {
+		firewallPorts = append(firewallPorts, firewallPort{in.Port, "tcp"})
+	}
+	firewall = m.openDeployFirewall(context.Background(), id, firewallPorts)
+	if firewall.Backend != "none" && firewall.Backend != "off" {
+		phases++
+		entries = append(entries, obj{"text": firewall.Status, "elapsed": int(time.Since(started).Seconds())})
 	}
 	go func() {
 		defer cancel()
@@ -723,9 +739,14 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		if success {
 			problem = "Identitas atau batas layanan belum dapat dikonfirmasi. Periksa instalasi."
 		}
-		if success && progress("Memeriksa identitas dan batas layanan", "running", false, false) && m.sameStage(stage) && m.capture(ctx, id, manifest, spec) && m.installedLimits(ctx, id, in) && atomicWrite(m.dir+"/installed-"+id, obj{"job": job, "port": in.Port, "icon": in.icon, "primaryService": in.primary, "serviceLimits": in.ServiceLimits, "limits": in.Limits, "manifest": digest(dir + "/compose.yaml"), "inode": identity(dir).Ino, "id": id}) == nil {
+		if success && progress("Memeriksa identitas dan batas layanan", "running", false, false) && m.sameStage(stage) && m.capture(ctx, id, manifest, spec) && m.installedLimits(ctx, id, in) && atomicWrite(m.dir+"/installed-"+id, obj{"job": job, "port": in.Port, "icon": in.icon, "primaryService": in.primary, "serviceLimits": in.ServiceLimits, "limits": in.Limits, "manifest": digest(dir + "/compose.yaml"), "inode": identity(dir).Ino, "id": id, "firewall": firewall}) == nil {
 			state = "ready"
 			m.checkSoon()
+		}
+		if state != "ready" {
+			if closed := m.closeDeployFirewall(context.Background(), id, firewall); closed != "" {
+				entries = append(entries, obj{"text": closed, "elapsed": int(time.Since(started).Seconds())})
+			}
 		}
 		m.addDeployment(obj{"name": id, "icon": in.icon, "limits": in.Limits, "ok": state == "ready", "at": time.Now().Unix()})
 		retry := !launch && m.discardStage(stage)

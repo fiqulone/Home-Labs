@@ -400,14 +400,23 @@ func (m *module) deployNative(w http.ResponseWriter, r *http.Request, in install
 	m.reserved[key] = true
 	job := rand.Text()
 	file := m.dir + "/job-" + job
-	atomicWrite(file, obj{"kind": "deployment", "state": "running", "app": id, "phase": "Menyiapkan layanan native", "events": []obj{{"text": "Menyiapkan layanan native", "elapsed": 0}}, "completed": 1, "total": 3})
+	firewallPorts := []firewallPort{{in.Port, "tcp"}}
+	if id == "networkserver" {
+		firewallPorts = append(firewallPorts, firewallPort{51821, "udp"})
+	}
+	firewall := m.openDeployFirewall(context.Background(), id, firewallPorts)
+	events := []obj{{"text": "Menyiapkan layanan native", "elapsed": 0}}
+	if firewall.Backend != "none" && firewall.Backend != "off" {
+		events = append(events, obj{"text": firewall.Status, "elapsed": 0})
+	}
+	atomicWrite(file, obj{"kind": "deployment", "state": "running", "app": id, "phase": "Menyiapkan layanan native", "events": events, "completed": 1, "total": 3, "firewall": firewall})
 	go func() {
 		defer func() {
 			m.lock.Lock()
 			delete(m.reserved, key)
 			m.lock.Unlock()
 		}()
-		m.installNative(job, in, binary, dir)
+		m.installNative(job, in, binary, dir, firewall)
 	}()
 	send(w, obj{"jobId": job})
 }
@@ -624,19 +633,26 @@ func qucloudReady(ctx context.Context, port int) bool {
 	}
 }
 
-func (m *module) installNative(job string, in installRequest, binary, dir string) {
+func (m *module) installNative(job string, in installRequest, binary, dir string, firewall firewallRecord) {
 	id := in.AppID
 	file := m.dir + "/job-" + job
 	done := func(ok bool, phase string) {
 		state := "failed"
 		completed := 2
+		events := []obj{}
+		if firewall.Backend != "none" && firewall.Backend != "off" {
+			events = append(events, obj{"text": firewall.Status, "elapsed": 0})
+		}
 		if ok {
 			state, completed = "ready", 3
+		} else if closed := m.closeDeployFirewall(context.Background(), id, firewall); closed != "" {
+			events = append(events, obj{"text": closed, "elapsed": 0})
 		}
+		events = append(events, obj{"text": phase, "elapsed": 0})
 		m.lock.Lock()
 		defer m.lock.Unlock()
 		m.addDeployment(obj{"name": id, "ok": ok, "at": time.Now().Unix()})
-		atomicWrite(file, obj{"kind": "deployment", "state": state, "app": id, "phase": phase, "events": []obj{{"text": phase, "elapsed": 0}}, "completed": completed, "total": 3, "retry": !ok})
+		atomicWrite(file, obj{"kind": "deployment", "state": state, "app": id, "phase": phase, "events": events, "completed": completed, "total": 3, "retry": !ok, "firewall": firewall})
 	}
 	if id == "qucloud" && (binary == "unduh-otomatis" || qucloudWebDir(binary) == "") {
 		fetched, e := fetchQucloudBundle(context.Background(), m, in.GithubToken)
@@ -759,7 +775,7 @@ func (m *module) installNative(job string, in installRequest, binary, dir string
 		done(false, "Layanan native belum merespons pada port lokal.")
 		return
 	}
-	installed := obj{"job": job, "port": in.Port, "id": id, "native": true, "binary": binary, "storage": "lokal", "storagePath": storagePath, "inode": identity(dir).Ino}
+	installed := obj{"job": job, "port": in.Port, "id": id, "native": true, "binary": binary, "storage": "lokal", "storagePath": storagePath, "inode": identity(dir).Ino, "firewall": firewall}
 	if udpFirewall != "" {
 		installed["udpFirewall"] = udpFirewall
 		installed["udpPort"] = 51821

@@ -256,6 +256,8 @@ func (m *module) updateLayar(w http.ResponseWriter, r *http.Request) {
 	manifest := digest(dir + "/compose.yaml")
 	inode := identity(dir).Ino
 	enabled := service.Enabled
+	firewall := m.openDeployFirewall(context.Background(), layarID, m.installedFirewallPorts(layarID))
+	installed["firewall"] = firewall
 	job := rand.Text()
 	file := m.dir + "/job-" + job
 	started := time.Now()

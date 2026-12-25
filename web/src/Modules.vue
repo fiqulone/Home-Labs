@@ -1148,6 +1148,16 @@ async function updateLayar() {
   await track(job.jobId);
   visibleJob.value=true;
 }
+async function removeApp(mode: string) {
+  const result = await remove("installations/" + selected.value!.id, mode);
+  if (!result) return;
+  const kept = typeof result === "object" ? result.keptData : "";
+  reset();
+  await load();
+  message.value = mode === "keep-data"
+    ? "Aplikasi dilepas. Data tetap disimpan" + (kept ? " di " + kept : "") + "."
+    : "Aplikasi dan datanya dihapus permanen.";
+}
 type DeploymentJob={app:string;state:string;phase?:string;retry?:boolean;cancelable?:boolean;total?:number;completed?:number;events?:{elapsed:number;text:string}[];limits?:Limits};
 const visibleJob=ref(false), progressJob=ref<DeploymentJob>(), jobNotice=ref("");
 const jobTitle=computed(()=>items.value.find(item=>item.id===progressJob.value?.app)?.name||progressJob.value?.app||"");
@@ -1771,7 +1781,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v124 · Linux</p>
+                <p>Home Labs v125 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -1987,8 +1997,10 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                   </details></template
                 >
                 <p v-if="selected.installed">
-                  Terpasang · Kelola melalui Container <VisitProject :project="selected.id" />
+                  Terpasang <VisitProject :project="selected.id" />
                   <button v-if="selected.id==='layarrumah'" class="primary" @click="run(updateLayar)">Perbarui aplikasi</button>
+                  <button @click="run(() => removeApp('keep-data'))">Lepas aplikasi (data tetap)</button>
+                  <button @click="run(() => removeApp('permanent'))">Hapus permanen (data terhapus)</button>
                 </p>
                 <template v-else-if="selected.ready"
                   ><label>Port lokal</label

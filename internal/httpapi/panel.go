@@ -63,6 +63,9 @@ func (m *module) fresh(r *http.Request) bool {
 	return time.Now().Before(m.proof[token(r)]) && m.valid(r)
 }
 func (m *module) confirm(w http.ResponseWriter, r *http.Request, name, version string, blocked bool) bool {
+	return m.confirmExtra(w, r, name, version, blocked, nil)
+}
+func (m *module) confirmExtra(w http.ResponseWriter, r *http.Request, name, version string, blocked bool, extra obj) bool {
 	scope := fmt.Sprint(r.URL.Path)
 	scope = strings.TrimSuffix(scope, "/removal-plan") + "|" + name + "|" + version
 	if r.Method == "GET" {
@@ -72,7 +75,11 @@ func (m *module) confirm(w http.ResponseWriter, r *http.Request, name, version s
 			key = rand.Text()
 			m.plans[key] = plan{token(r), scope, until}
 		}
-		send(w, obj{"name": name, "blocked": blocked, "confirmationToken": key, "expiresAt": until.Unix()})
+		reply := obj{"name": name, "blocked": blocked, "confirmationToken": key, "expiresAt": until.Unix()}
+		for k, v := range extra {
+			reply[k] = v
+		}
+		send(w, reply)
 		return false
 	}
 	if blocked || r.Header.Get("X-Confirm-Name") != name || !m.consume(r.Header.Get("X-Confirmation-Token"), r, scope) {

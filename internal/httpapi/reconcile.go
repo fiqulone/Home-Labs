@@ -277,6 +277,7 @@ func (m *module) adoptReplicas() {
 func (m *module) reconcile() {
 	m.sweepKnownTemp()
 	m.adoptReplicas()
+	m.reconcileDeployFirewall()
 	if rows, e := m.readSchedules(); e == nil {
 		changed := false
 		for i, s := range rows {
