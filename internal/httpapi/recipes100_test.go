@@ -26,7 +26,7 @@ func TestRecipeLifecycleAll100(t *testing.T) {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
-	if len(ids) != 25 {
+	if len(ids) != 26 {
 		t.Fatal("jumlah resep", len(ids), ids)
 	}
 	for _, id := range ids {

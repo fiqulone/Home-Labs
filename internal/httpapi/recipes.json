@@ -507,7 +507,10 @@
     "data": [
      "/data"
     ],
-    "env": {"INSTALL_LOCK": "true", "SECRET_KEY": "@secret"},
+    "env": {
+     "INSTALL_LOCK": "true",
+     "SECRET_KEY": "@secret"
+    },
     "command": [],
     "depends": []
    }
@@ -548,5 +551,23 @@
    }
   },
   "note": "Pendaftaran umum mati. Gunakan localhost atau proksi HTTPS yang dikelola operator."
+ },
+ "filebrowserquantum": {
+  "port": 80,
+  "services": {
+   "app": {
+    "image": "ghcr.io/gtsteffaniak/filebrowser:stable",
+    "data": [
+     "/home/filebrowser/data",
+     "/folder"
+    ],
+    "env": {
+     "FILEBROWSER_ADMIN_PASSWORD": "@admin"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Open source gratis (Apache 2.0). Login admin dengan kata sandi awal yang diisi; berkas ada di folder data aplikasi bind /folder, database dan config persisten di /home/filebrowser/data."
  }
 }

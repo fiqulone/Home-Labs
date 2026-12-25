@@ -110,13 +110,13 @@ const dbInitScript = "#!/bin/sh\nset -eu\npsql -v ON_ERROR_STOP=1 --username pos
 
 func (in *installRequest) expand(id string, pins pinSet, real bool) (recipe, bool) {
 	t := templates[id]
-	if in.InitialPassword != "" && (id != "paperlessngx" || !installPassword.MatchString(in.InitialPassword) || strings.Contains(in.InitialPassword, "$")) {
+	if in.InitialPassword != "" && (id != "paperlessngx" && id != "filebrowserquantum" || !installPassword.MatchString(in.InitialPassword) || strings.Contains(in.InitialPassword, "$")) {
 		return recipe{}, false
 	}
 	main := t.Services["app"]
 	secrets := map[string]string{}
 	resolve := func(v string) string {
-		if id == "paperlessngx" && v == "@admin" && in.InitialPassword != "" {
+		if (id == "paperlessngx" || id == "filebrowserquantum") && v == "@admin" && in.InitialPassword != "" {
 			return in.InitialPassword
 		}
 		if strings.HasPrefix(v, "$") {

@@ -449,7 +449,7 @@ func pullCompose(ctx context.Context, dir, id string, locked bool) error {
 	return err
 }
 
-var dataGrants = map[string]uint32{"pgadmin4": 5050, "gitea": 1000, "pihole": 1000, "jellyfin": 1500}
+var dataGrants = map[string]uint32{"pgadmin4": 5050, "gitea": 1000, "pihole": 1000, "jellyfin": 1500, "filebrowserquantum": 1000}
 
 func grantedData(id string, locked bool, dir string) bool {
 	if !locked {
@@ -459,7 +459,13 @@ func grantedData(id string, locked bool, dir string) bool {
 	if !ok {
 		return true
 	}
-	return grantDataUID(dir+"/data/app", uid)
+	if !grantDataUID(dir+"/data/app", uid) {
+		return false
+	}
+	if id == "filebrowserquantum" {
+		return grantDataUID(dir+"/data/app-1", uid)
+	}
+	return true
 }
 
 func (m *module) customRevision() string {

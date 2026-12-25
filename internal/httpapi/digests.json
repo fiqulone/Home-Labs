@@ -106,5 +106,9 @@
  "vaultwarden/server:latest": {
   "amd64": "sha256:f8863ab2519364bfc657144006682a830784e0bb501606d5e34516ee76b60b5c",
   "arm64": "sha256:2c45fafac6673687cfd50408c537e966d89fa6c53f21dc6de6a4ff5c2a175630"
+ },
+ "ghcr.io/gtsteffaniak/filebrowser:stable": {
+  "amd64": "sha256:ac2db34670b1542248c3b5da1e5c7a178db5d2f918742d031a588b97ac190a57",
+  "arm64": "sha256:a822620dba7e248e585d486e2498398c8d30cf64e0334813a89be8582d59e1cb"
  }
 }

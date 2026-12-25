@@ -19,7 +19,7 @@ import (
 func TestRecipes36(t *testing.T) {
 	var apps []app
 	json.Unmarshal(catalog, &apps)
-	if len(templates) != 25 || len(apps) != 29 {
+	if len(templates) != 26 || len(apps) != 30 {
 		t.Fatal(len(templates))
 	}
 	for _, a := range apps {

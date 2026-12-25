@@ -35,6 +35,11 @@
   "category": "Berkas"
  },
  {
+  "id": "filebrowserquantum",
+  "name": "FileBrowser Quantum",
+  "category": "Berkas"
+ },
+ {
   "id": "cloudflaretunnel",
   "name": "Cloudflare Tunnel",
   "category": "Jaringan"
@@ -56,7 +61,7 @@
  },
  {
   "id": "networkserver",
-  "name": "WireGuard",
+  "name": "Network Server",
   "category": "Jaringan"
  },
  {
