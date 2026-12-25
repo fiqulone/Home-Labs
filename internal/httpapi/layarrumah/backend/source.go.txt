@@ -1,0 +1,111 @@
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"net"
+	"os"
+	"path"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+)
+
+func layarParts(rel string) (string, string, bool) {
+	rel = path.Clean("/" + rel)
+	if rel == "/" {
+		return "", ".", true
+	}
+	if !strings.HasPrefix(rel, "/@files/") {
+		return "", "", false
+	}
+	rest := strings.TrimPrefix(rel, "/@files/")
+	volume, inner, _ := strings.Cut(rest, "/")
+	if volume == "" {
+		return "", "", false
+	}
+	if inner == "" {
+		inner = "."
+	}
+	return volume, inner, true
+}
+
+func (a *App) manager(rel string, open bool) ([]Entry, *os.File) {
+	volume, inner, ok := layarParts(rel)
+	if !ok {
+		return nil, nil
+	}
+	conn, err := net.DialTimeout("unix", filepath.Join(a.data, ".files.sock"), 5*time.Second)
+	if err != nil {
+		return nil, nil
+	}
+	defer conn.Close()
+	conn.SetDeadline(time.Now().Add(20 * time.Second))
+	request := map[string]any{"Volume": volume, "Path": inner, "Open": open}
+	if json.NewEncoder(conn).Encode(request) != nil {
+		return nil, nil
+	}
+	unixConn, ok := conn.(*net.UnixConn)
+	if !ok {
+		return nil, nil
+	}
+	if open {
+		buffer := make([]byte, 1)
+		oob := make([]byte, syscall.CmsgSpace(4))
+		n, oobn, _, _, err := unixConn.ReadMsgUnix(buffer, oob)
+		if err != nil || n != 1 || buffer[0] != 1 {
+			return nil, nil
+		}
+		messages, err := syscall.ParseSocketControlMessage(oob[:oobn])
+		if err != nil || len(messages) != 1 {
+			return nil, nil
+		}
+		fds, err := syscall.ParseUnixRights(&messages[0])
+		if err != nil || len(fds) != 1 {
+			for _, fd := range fds {
+				syscall.Close(fd)
+			}
+			return nil, nil
+		}
+		return nil, os.NewFile(uintptr(fds[0]), inner)
+	}
+	var entries []Entry
+	if json.NewDecoder(io.LimitReader(conn, 4<<20)).Decode(&entries) != nil {
+		return nil, nil
+	}
+	if entries == nil {
+		entries = []Entry{}
+	}
+	return entries, nil
+}
+
+func (a *App) openVideo(rel string) (*os.File, error) {
+	rel = path.Clean("/" + rel)
+	if strings.HasPrefix(rel, "/@files/") {
+		_, file := a.manager(rel, true)
+		if file == nil {
+			return nil, os.ErrNotExist
+		}
+		return file, nil
+	}
+	full, err := a.inside(rel)
+	if err != nil {
+		return nil, err
+	}
+	return os.Open(full)
+}
+
+func (a *App) source(rel string) (string, func(), bool) {
+	file, err := a.openVideo(rel)
+	if err != nil {
+		return "", func() {}, false
+	}
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		file.Close()
+		return "", func() {}, false
+	}
+	return "/proc/self/fd/" + strconv.FormatUint(uint64(file.Fd()), 10), func() { file.Close() }, true
+}

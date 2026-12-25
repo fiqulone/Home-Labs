@@ -1,5 +1,5 @@
 package httpapi
 
-const panelVersion = 122
+const panelVersion = 123
 
 func Version() int { return panelVersion }

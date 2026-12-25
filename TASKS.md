@@ -1,5 +1,7 @@
 # Home Labs · Antrean kerja dari v52
 
+**v123:** Deploy Layar Rumah hemat memori, sebab error asli, backend File Manager lengkap. [UJI-v123](docs/UJI-v123.md).
+
 **v122:** Pilih video Layar Rumah lewat File Manager semua volume. [UJI-v122](docs/UJI-v122.md).
 
 **v121:** Menu Keluar akun keluarga Layar Rumah. [UJI-v121](docs/UJI-v121.md).

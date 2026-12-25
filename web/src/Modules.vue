@@ -1771,7 +1771,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v122 · Linux</p>
+                <p>Home Labs v123 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}

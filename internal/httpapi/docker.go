@@ -650,8 +650,11 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	duration := 15 * time.Minute
-	if id == "paperlessngx" || id == "homeassistant" || id == layarID {
+	if id == "paperlessngx" || id == "homeassistant" {
 		duration = 32 * time.Minute
+	}
+	if id == layarID {
+		duration = 45 * time.Minute
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), duration)
 	m.cancel[job] = cancel
@@ -667,13 +670,28 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		if id == layarID {
 			fetchPhase = "Membangun image lokal"
 		}
+		buildProblem := ""
 		fetch := func() bool {
 			if id == layarID {
-				return compose(ctx, dir, id, "build") == nil
+				output, e := buildLayarImage(ctx, dir)
+				if e != nil {
+					buildProblem = layarBuildProblem(output, e)
+				}
+				return e == nil
 			}
 			return pullCompose(ctx, dir, id, locked) == nil
 		}
-		checked := manifest != "" && m.ready() && progress("Memeriksa konfigurasi", "running", true, false) && compose(ctx, dir, id, "config", "-q") == nil && ctx.Err() == nil && progress(fetchPhase, "running", true, false) && fetch()
+		configOK := func() bool {
+			if id != layarID {
+				return compose(ctx, dir, id, "config", "-q") == nil
+			}
+			output, e := dockerCapture(ctx, dir, "compose", "--project-name", "homelabs-"+id, "-f", "compose.yaml", "config", "-q")
+			if e != nil {
+				buildProblem = layarBuildProblem(output, e)
+			}
+			return e == nil
+		}
+		checked := manifest != "" && m.ready() && progress("Memeriksa konfigurasi", "running", true, false) && configOK() && ctx.Err() == nil && progress(fetchPhase, "running", true, false) && fetch()
 		m.lock.Lock()
 		delete(m.cancel, job)
 		launch := checked && ctx.Err() == nil && m.sameStage(stage)
@@ -682,8 +700,8 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		}
 		m.lock.Unlock()
 		problem := "Pemasangan gagal. Periksa konfigurasi dan akses registry."
-		if id == layarID {
-			problem = "Pemasangan gagal. Periksa konfigurasi dan akses internet untuk membangun image lokal."
+		if id == layarID && buildProblem != "" {
+			problem = buildProblem
 		}
 		if launch {
 			problem = "Layanan belum siap. Periksa log dan volume sebelum memasang ulang."

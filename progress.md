@@ -4,10 +4,10 @@
 
 | Penanda | Posisi terakhir |
 |---|---|
-| Tahap | Rilis GitHub v1.1.11 · build internal 122 · 25 Desember 2026 |
-| Fitur aktif | Tambah Video Layar Rumah melalui file descriptor dari volume File Manager yang diizinkan. |
-| Status | [TASKS.md](TASKS.md), [UJI-v122](docs/UJI-v122.md), [UJI-v121](docs/UJI-v121.md), [UJI-v120](docs/UJI-v120.md), [UJI-v119](docs/UJI-v119.md), [UJI-v118](docs/UJI-v118.md), [UJI-v117](docs/UJI-v117.md), [UJI-v116](docs/UJI-v116.md), [UJI-v115](docs/UJI-v115.md), [UJI-v114](docs/UJI-v114.md), [UJI-v113](docs/UJI-v113.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
-| Terakhir selesai | v121: menu Keluar akun keluarga Layar Rumah dan tombol Perbarui aplikasi untuk rebuild image lokal tanpa menghapus data. |
+| Tahap | Rilis GitHub v1.1.12 · build internal 123 · 25 Desember 2026 |
+| Fitur aktif | Deploy Layar Rumah hemat memori, sebab error asli, backend File Manager lengkap. |
+| Status | [TASKS.md](TASKS.md), [UJI-v123](docs/UJI-v123.md), [UJI-v122](docs/UJI-v122.md), [UJI-v121](docs/UJI-v121.md), [UJI-v120](docs/UJI-v120.md), [UJI-v119](docs/UJI-v119.md), [UJI-v118](docs/UJI-v118.md), [UJI-v117](docs/UJI-v117.md), [UJI-v116](docs/UJI-v116.md), [UJI-v115](docs/UJI-v115.md), [UJI-v114](docs/UJI-v114.md), [UJI-v113](docs/UJI-v113.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
+| Terakhir selesai | v123: build image Layar Rumah di luar batas container, serial hemat memori, sebab error asli, source.go backend File Manager ditambahkan. v121: menu Keluar akun keluarga Layar Rumah dan tombol Perbarui aplikasi untuk rebuild image lokal tanpa menghapus data. |
 | Sebelumnya | v1.1.9: form install Layar Rumah meminta nama pengguna keluarga secara jelas (bawaan keluarga, boleh diganti, APP_USER, ringkasan menampilkan nama login); login nyata keluarga 200, salah 401, pilihan 200. |
 | Sebelumnya | v119: Visit Projek, identitas aktivitas katalog, CPU dua sampel Docker. |
 | Sebelumnya | v1.1.7: perbaikan pemeriksaan kesehatan Layar Rumah pada image Debian. |

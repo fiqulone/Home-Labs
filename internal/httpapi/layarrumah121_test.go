@@ -133,7 +133,7 @@ func TestLayarRumahUpdate121(t *testing.T) {
 	if !strings.Contains(string(family), "Keluar dari akun keluarga") || string(data) != "tetap" || digest(dir+"/compose.yaml") != manifest {
 		t.Fatal("source/data/compose berubah salah")
 	}
-	for _, want := range []string{"config -q", "build app", "up -d --wait --force-recreate --no-deps app"} {
+	for _, want := range []string{"config -q", "build --progress=plain -t homelabs-layarrumah:local", "up -d --wait --force-recreate --no-deps app"} {
 		if !strings.Contains(string(log), want) {
 			t.Fatal("compose", want, string(log))
 		}

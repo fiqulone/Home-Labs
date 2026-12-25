@@ -273,14 +273,26 @@ func (m *module) updateLayar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.reserved["update-"+layarID] = true
-	jobCtx, stop := context.WithTimeout(context.Background(), 32*time.Minute)
+	jobCtx, stop := context.WithTimeout(context.Background(), 45*time.Minute)
 	m.cancel[job] = stop
 	go func() {
 		defer stop()
 		problem := "Pembaruan Layar Rumah gagal. Periksa internet, Docker Engine, dan log container."
 		success := syncLayarSource(dir) && m.owned(layarID) && digest(dir+"/compose.yaml") == manifest && identity(dir).Ino == inode
-		if success {
-			success = progress("Membangun image Layar Rumah", "running", true, false) && m.composeLayar(jobCtx, dir, "config", "-q") == nil && m.composeLayar(jobCtx, dir, "build", "app") == nil
+		if success && progress("Membangun image Layar Rumah", "running", true, false) {
+			output, e := dockerCapture(jobCtx, dir, "compose", "--project-name", "homelabs-"+layarID, "-f", "compose.yaml", "config", "-q")
+			success = e == nil
+			if !success {
+				problem = layarBuildProblem(output, e)
+			} else {
+				output, e = buildLayarImage(jobCtx, dir)
+				success = e == nil
+				if !success {
+					problem = layarBuildProblem(output, e)
+				}
+			}
+		} else {
+			success = false
 		}
 		m.lock.Lock()
 		delete(m.cancel, job)
