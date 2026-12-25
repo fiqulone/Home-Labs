@@ -333,9 +333,6 @@
               </div>
             </dl>
             <div class="powerStrip" id="powerStrip" title="Daya total server">
-              <span class="powerIcon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>
-              </span>
               <span class="powerLabel">Daya total<small id="powerSource">Mengukur…</small></span>
               <strong id="powerValue">—</strong>
               <span class="powerCost" id="powerCost"></span>

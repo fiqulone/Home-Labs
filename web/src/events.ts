@@ -27,6 +27,9 @@ type Snapshot = {
   powerW?: number | null;
   powerSource?: string;
   powerParts?: Record<string, number> | null;
+  powerWall?: number | null;
+  powerBase?: number | null;
+  powerEfficiency?: number | null;
   uptimeSec: number | null;
   interfaces: Port[];
   storage?: { volumes: Volume[]; drives?: object[] } | null;
@@ -82,6 +85,9 @@ export function connect(panel: Panel) {
       power: typeof data.powerW === "number" ? data.powerW : undefined,
       powerSource: data.powerSource,
       powerParts: data.powerParts || undefined,
+      powerWall: typeof data.powerWall === "number" ? data.powerWall : undefined,
+      powerBase: typeof data.powerBase === "number" ? data.powerBase : undefined,
+      powerEfficiency: typeof data.powerEfficiency === "number" ? data.powerEfficiency : undefined,
       uptime: data.uptimeSec,
       serverTime: data.at,
       disks: volumes?.length

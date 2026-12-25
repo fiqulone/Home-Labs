@@ -55,17 +55,17 @@ async function logout(){const r=await fetch("/_core/logout",{method:"POST"}); if
           aria-label="Notifikasi dan sesi"
         >
           <svg
-            width="20"
-            height="20"
+            width="21"
+            height="21"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.8"
+            stroke-width="1.7"
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
           >
-            <path d="M6 16v-5a6 6 0 1112 0v5l2 2H4zM10 21h4" />
+            <path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/>
           </svg>
           <span class="bx" id="bbBadge" hidden></span>
         </button>

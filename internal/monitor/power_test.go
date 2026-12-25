@@ -95,3 +95,37 @@ func TestPowerRAPL(t *testing.T) {
 		t.Fatal("watt tidak valid", got)
 	}
 }
+
+func TestPowerKeepsLast114(t *testing.T) {
+	root := fakeSys(t, map[string]string{
+		"class/powercap/intel-rapl:0/name":      "package-0",
+		"class/powercap/intel-rapl:0/energy_uj": "0",
+	})
+	s := sampler{}
+	now := time.Now()
+	s.power(now)
+	os.WriteFile(root+"/class/powercap/intel-rapl:0/energy_uj", []byte("5000000"), 0600)
+	if got, _, _ := s.power(now.Add(time.Second)); got != 5.0 {
+		t.Fatal("watt awal", got)
+	}
+	os.Remove(root + "/class/powercap/intel-rapl:0/energy_uj")
+	if got, kind, _ := s.power(now.Add(2 * time.Second)); got != 5.0 || kind != "cpu" {
+		t.Fatal("watt terakhir harus tetap tampil", got, kind)
+	}
+}
+
+func TestWallEstimate114(t *testing.T) {
+	fakeSys(t, map[string]string{
+		"class/dmi/id/product_name": "OptiPlex Micro 7010",
+		"class/dmi/id/sys_vendor":   "Dell Inc.",
+	})
+	if wall, base, efficiency, ok := wallEstimate("cpu+dram", 0.5); !ok || base != 5 || efficiency != 0.87 || wall < 6.32 || wall > 6.33 {
+		t.Fatal("estimasi optiplex", wall, base, efficiency, ok)
+	}
+	if wall, base, _, ok := wallEstimate("platform", 18.4); !ok || base != 0 || wall < 21.14 || wall > 21.15 {
+		t.Fatal("psys tanpa base dobel", wall, base, ok)
+	}
+	if _, _, _, ok := wallEstimate("battery", 10); ok {
+		t.Fatal("baterai terukur, bukan estimasi dinding")
+	}
+}

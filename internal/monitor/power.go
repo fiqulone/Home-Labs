@@ -23,6 +23,9 @@ type powerMeter struct {
 	counters []*powerCounter
 	inputs   []powerInput
 	at       time.Time
+	last     float64
+	parts    Object
+	ready    bool
 }
 
 func raplCounters() (string, []*powerCounter) {
@@ -151,8 +154,12 @@ func (s *sampler) power(now time.Time) (any, string, Object) {
 			total += watts
 		}
 		if len(parts) == 0 || total > 100000 {
+			if meter.ready {
+				return meter.last, meter.kind, meter.parts
+			}
 			return nil, meter.kind, nil
 		}
+		meter.last, meter.parts, meter.ready = total, parts, true
 		return total, meter.kind, parts
 	}
 	ready := !meter.at.IsZero() && now.After(meter.at)
@@ -183,7 +190,30 @@ func (s *sampler) power(now time.Time) (any, string, Object) {
 	}
 	meter.at = now
 	if !ready || len(parts) != len(meter.counters) || total < 0 || total > 100000 {
+		if meter.ready {
+			return meter.last, meter.kind, meter.parts
+		}
 		return nil, meter.kind, nil
 	}
+	meter.last, meter.parts, meter.ready = total, parts, true
 	return total, meter.kind, parts
+}
+
+func powerPreset() (float64, float64) {
+	product := strings.ToLower(read(sysRoot+"/class/dmi/id/product_name") + " " + read(sysRoot+"/class/dmi/id/sys_vendor"))
+	if strings.Contains(product, "optiplex") && strings.Contains(product, "micro") {
+		return 5, 0.87
+	}
+	return 15, 0.80
+}
+
+func wallEstimate(kind string, measured float64) (float64, float64, float64, bool) {
+	base, efficiency := powerPreset()
+	switch kind {
+	case "platform":
+		return measured / efficiency, 0, efficiency, true
+	case "cpu+dram", "cpu", "sensor":
+		return (measured + base) / efficiency, base, efficiency, true
+	}
+	return 0, 0, 0, false
 }

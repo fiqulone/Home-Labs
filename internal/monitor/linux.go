@@ -134,6 +134,11 @@ func (s *sampler) metrics() Object {
 	m["temperature"] = s.sensor
 	watts, kind, parts := s.power(now)
 	m["powerW"], m["powerSource"], m["powerParts"] = watts, kind, parts
+	if measured, ok := watts.(float64); ok {
+		if wall, base, efficiency, estimated := wallEstimate(kind, measured); estimated {
+			m["powerWall"], m["powerBase"], m["powerEfficiency"] = wall, base, efficiency
+		}
+	}
 	var uptime float64
 	if _, e := fmt.Sscan(read("/proc/uptime"), &uptime); e == nil {
 		m["uptimeSec"] = int64(uptime)

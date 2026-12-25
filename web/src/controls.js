@@ -67,38 +67,26 @@ export function mountDashboard(sample) {
     const last = history.at(-1);
     const max = Math.max(1, ...history.flatMap((p) => [p.up, p.down]));
     for (const key of ["Down", "Up"]) {
+      const points = history.map((p) => ({
+        x: Math.max(1, Math.min(319, 319 - ((last.time - p.time) * 318) / 60)),
+        y: 55 - (50 * p[key.toLowerCase()]) / max,
+      }));
+      if (points.length) {
+        if (points[0].x > 1) points.unshift({ x: 1, y: points[0].y });
+        if (points.at(-1).x < 319) points.push({ x: 319, y: points.at(-1).y });
+      }
       let line = "";
       let previous = null;
-      let start;
-      for (const p of history) {
-        const x = 319 - ((last.time - p.time) * 318) / 60;
-        const y = 55 - (50 * p[key.toLowerCase()]) / max;
-        if (!previous) {
-          start = x;
-          line = "M" + x + "," + y;
-        } else {
-          const half = (x + previous.x) / 2;
-          line +=
-            " C" +
-            half +
-            "," +
-            previous.y +
-            " " +
-            half +
-            "," +
-            y +
-            " " +
-            x +
-            "," +
-            y;
+      for (const point of points) {
+        if (!previous) line = "M" + point.x + "," + point.y;
+        else {
+          const half = (point.x + previous.x) / 2;
+          line += " C" + half + "," + previous.y + " " + half + "," + point.y + " " + point.x + "," + point.y;
         }
-        previous = { x, y };
+        previous = point;
       }
       $("line" + key).setAttribute("d", line);
-      $("fill" + key).setAttribute(
-        "d",
-        line ? line + " L319,55 L" + start + ",55 Z" : "",
-      );
+      $("fill" + key).setAttribute("d", line ? line + " L319,55 L1,55 Z" : "");
     }
   }
   function render(message = "") {
@@ -301,28 +289,16 @@ export function mountDashboard(sample) {
         continue;
       const prev = ports.get(name);
       const elapsed = time - prev?.time;
-      let history = prev?.time === time ? prev.history : [];
-      if (
-        !history.length &&
-        state === "up" &&
-        Number.isFinite(row.rxBps) &&
-        Number.isFinite(row.txBps)
-      )
-        history = [{ time, down: row.rxBps, up: row.txBps }];
-      if (
-        state === "up" &&
-        prev?.state === "up" &&
-        elapsed > 0 &&
-        elapsed < 16 &&
-        bytesRecv >= prev.bytesRecv &&
-        bytesSent >= prev.bytesSent
-      ) {
-        history = prev.history.filter((point) => point.time >= time - 60);
-        history.push({
-          time,
-          down: (bytesRecv - prev.bytesRecv) / elapsed,
-          up: (bytesSent - prev.bytesSent) / elapsed,
-        });
+      let history = (prev?.history || []).filter((point) => point.time >= time - 60);
+      if (state === "up" && history.at(-1)?.time !== time) {
+        let down = Number.isFinite(row.rxBps) ? row.rxBps : null;
+        let up = Number.isFinite(row.txBps) ? row.txBps : null;
+        if (prev?.state === "up" && elapsed > 0 && bytesRecv >= prev.bytesRecv && bytesSent >= prev.bytesSent) {
+          down = (bytesRecv - prev.bytesRecv) / elapsed;
+          up = (bytesSent - prev.bytesSent) / elapsed;
+        }
+        if (down !== null && up !== null) history.push({ time, down, up });
+        else if (history.length) history.push({ time, down: history.at(-1).down, up: history.at(-1).up });
       }
       next.set(name, { ...row, history });
     }
@@ -780,7 +756,10 @@ export function mountDashboard(sample) {
     $("cpuTemp").textContent = Number.isFinite(data.temperature)
       ? sensor(data.temperature)
       : "—";
-    const watt = Number.isFinite(data.power) ? data.power : null;
+    const measured = Number.isFinite(data.power) ? data.power : null;
+    const wall = Number.isFinite(data.powerWall) ? data.powerWall : null;
+    const watt = wall ?? measured;
+    const fmtW = (value) => value.toFixed(1).replace(".", ",") + " W";
     const powerLabels = {
       platform: "Total platform (RAPL psys)",
       "cpu+dram": "CPU + DRAM (RAPL)",
@@ -788,8 +767,7 @@ export function mountDashboard(sample) {
       sensor: "Sensor board",
       battery: "Baterai",
     };
-    $("powerValue").textContent =
-      watt === null ? "—" : watt.toFixed(1).replace(".", ",") + " W";
+    $("powerValue").textContent = watt === null ? "—" : fmtW(watt);
     $("powerCost").textContent =
       watt === null
         ? ""
@@ -797,14 +775,23 @@ export function mountDashboard(sample) {
           Math.round((watt / 1000) * 24 * 1444.7).toLocaleString("id-ID") +
           "/hari";
     $("powerSource").textContent =
-      powerLabels[data.powerSource] || "Sensor tidak tersedia";
+      measured === null
+        ? "Sensor tidak tersedia"
+        : wall === null
+          ? "Terukur · " + (powerLabels[data.powerSource] || "Sensor")
+          : "Estimasi dinding · terukur " +
+            fmtW(measured) +
+            (data.powerBase ? " + base " + fmtW(data.powerBase) : "") +
+            " ÷ efisiensi " +
+            Math.round((data.powerEfficiency || 1) * 100) +
+            "%";
     const parts = Object.entries(data.powerParts || {})
-      .map(([name, value]) => name + " " + Number(value).toFixed(1).replace(".", ",") + " W")
+      .map(([name, value]) => name + " " + fmtW(Number(value)))
       .join(" · ");
     $("powerStrip").title =
-      "Daya total terukur" +
+      (wall === null ? "Daya terukur" : "Estimasi daya dinding dari sensor") +
       (parts ? " (" + parts + ")" : "") +
-      ". Biaya memakai tarif R-1 1300/2200 VA Rp1.444,70/kWh.";
+      ". Kalibrasi dengan watt meter untuk angka pasti. Biaya memakai tarif R-1 1300/2200 VA Rp1.444,70/kWh.";
     showUptime(data.uptime);
     diskError = error || data.diskError || "";
     drives = data.disks || [];
