@@ -106,45 +106,14 @@ type counters struct {
 	when   time.Time
 }
 type sampler struct {
-	last      cpu
-	prev      map[string]counters
-	sensor    any
-	next      time.Time
-	rows      []Object
-	netRow    any
-	energy    uint64
-	energyAt  time.Time
-	energyMax uint64
-}
-
-func (s *sampler) power(now time.Time) any {
-	cur, e := strconv.ParseUint(read("/sys/class/powercap/intel-rapl:0/energy_uj"), 10, 64)
-	if e != nil {
-		return nil
-	}
-	if s.energyMax == 0 {
-		s.energyMax, _ = strconv.ParseUint(read("/sys/class/powercap/intel-rapl:0/max_energy_range_uj"), 10, 64)
-	}
-	if s.energyAt.IsZero() || !now.After(s.energyAt) {
-		s.energy, s.energyAt = cur, now
-		return nil
-	}
-	dt := now.Sub(s.energyAt).Seconds()
-	var delta uint64
-	if cur >= s.energy {
-		delta = cur - s.energy
-	} else if s.energyMax > s.energy {
-		delta = cur + (s.energyMax - s.energy)
-	} else {
-		s.energy, s.energyAt = cur, now
-		return nil
-	}
-	s.energy, s.energyAt = cur, now
-	watts := float64(delta) / 1e6 / dt
-	if watts < 0 || watts > 100000 {
-		return nil
-	}
-	return watts
+	last       cpu
+	prev       map[string]counters
+	sensor     any
+	next       time.Time
+	rows       []Object
+	netRow     any
+	meter      *powerMeter
+	meterRetry time.Time
 }
 
 func (s *sampler) keepNetwork(rows []Object, next map[string]counters, first any) ([]Object, any) {
@@ -163,7 +132,8 @@ func (s *sampler) metrics() Object {
 		s.next = now.Add(3 * time.Second)
 	}
 	m["temperature"] = s.sensor
-	m["powerW"] = s.power(now)
+	watts, kind, parts := s.power(now)
+	m["powerW"], m["powerSource"], m["powerParts"] = watts, kind, parts
 	var uptime float64
 	if _, e := fmt.Sscan(read("/proc/uptime"), &uptime); e == nil {
 		m["uptimeSec"] = int64(uptime)

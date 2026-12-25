@@ -84,7 +84,6 @@ func (m *module) movedStack(ctx context.Context, id string, p resumePlan, exited
 		}
 	}
 	dir := m.appDir(id)
-	root := dir + "/data"
 	if !readJSON(dir+"/compose.yaml", &spec) || len(spec.Services) != len(p.Services) {
 		return p, false
 	}
@@ -97,9 +96,9 @@ func (m *module) movedStack(ctx context.Context, id string, p resumePlan, exited
 		}
 		binds := []volumeBind{}
 		for _, v := range service.Volumes {
-			source := filepath.Join(dir, v.Source)
+			source := resolveBind(dir, v.Source)
 			st := identity(source)
-			if v.Type != "bind" || source != root && filepath.Dir(source) != root || st.Ino == 0 || st.Mnt_id != identity(m.home).Mnt_id {
+			if v.Type != "bind" || !m.bindAllowed(id, dir, source, v.Target) || st.Ino == 0 || st.Mnt_id != identity(m.home).Mnt_id {
 				return p, false
 			}
 			binds = append(binds, volumeBind{source, v.Target, "bind", st.Ino})
@@ -209,10 +208,9 @@ func (m *module) verifyStopped(ctx context.Context, id string, p resumePlan) (re
 		if e != nil || json.Unmarshal(data, &c) != nil || c.ID != s.ID || c.State.Status != "exited" || c.Config.Labels["com.docker.compose.project"] != "homelabs-"+id || c.Config.Labels["com.docker.compose.service"] != n || !validBinds(s, c.Mounts) {
 			return p, false
 		}
-		for _, v := range append([]volumeBind{{Source: s.Source, Inode: s.Inode}}, s.Extra...) {
+		for _, v := range append([]volumeBind{{Source: s.Source, Destination: s.Target, Inode: s.Inode}}, s.Extra...) {
 			st := identity(v.Source)
-			root := m.appDir(id) + "/data"
-			if (v.Source != root && filepath.Dir(v.Source) != root) || st.Ino == 0 || st.Ino != v.Inode || st.Mnt_id != identity(m.home).Mnt_id {
+			if !m.bindAllowed(id, m.appDir(id), v.Source, v.Destination) || st.Ino == 0 || st.Ino != v.Inode || st.Mnt_id != identity(m.home).Mnt_id {
 				return p, false
 			}
 		}

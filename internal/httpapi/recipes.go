@@ -263,6 +263,9 @@ func (in *installRequest) expand(id string, pins pinSet, real bool) (recipe, boo
 func prepareData(dir string, spec obj) bool {
 	for _, raw := range spec["services"].(obj) {
 		for _, mount := range raw.(obj)["volumes"].([]obj) {
+			if filepath.IsAbs(mount["source"].(string)) {
+				continue
+			}
 			path := filepath.Join(dir, mount["source"].(string))
 			if path == dir+"/data" {
 				continue

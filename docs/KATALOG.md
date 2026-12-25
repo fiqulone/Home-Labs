@@ -8,7 +8,7 @@
 
 | Kategori | Aplikasi |
 |---|---|
-| Media | Jellyfin, Immich, Navidrome |
+| Media | Jellyfin, Layar Rumah, Navidrome |
 | Berkas | Nextcloud, Syncthing, Paperless-ngx |
 | Jaringan | Cloudflare Tunnel, AdGuard Home, Uptime Kuma, Tailscale, WireGuard, Nginx Proxy Manager, Pi-hole |
 | Unduhan | Aria2 + AriaNg, qBittorrent, JDownloader 2 |
@@ -17,6 +17,8 @@
 | Rumah | Home Assistant |
 | Keamanan | Vaultwarden |
 | Pribadi | Qucloud |
+
+Layar Rumah (v1.1.2) tidak memakai image registry: source tertanam di panel, diekstrak ke folder instalasi, dan image dibangun lokal saat pemasangan. Folder media dipilih relatif terhadap HOME dan dipasang hanya-baca; kata sandi keluarga dan admin wajib berbeda minimal 8 karakter.
 
 Qucloud adalah satu-satunya proyek pribadi. Pertahankan awan Q dan status Segera. Ikon pengganti sementara ini termasuk dalam [inventaris yang dikunci](LOGO-NIGHT.md) sampai pemilik menyetujui penggantinya. Sumber logo dicatat dalam HTML sesuai ketersediaan. Logo pihak ketiga tetap milik masing-masing merek. Nama, port, image, data contoh dan jumlah layanan pada simulasi tidak menjadi resep instalasi produksi. Verifikasi dukungan arsitektur, dependensi, izin, port, persistensi dan kredensial untuk setiap templat sebelum menerbitkannya. Aplikasi database mandiri tetap terpisah dari layanan bawaan aplikasi lain.
 

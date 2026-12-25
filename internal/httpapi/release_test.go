@@ -19,11 +19,11 @@ import (
 func TestRecipes36(t *testing.T) {
 	var apps []app
 	json.Unmarshal(catalog, &apps)
-	if len(templates) != 25 || len(apps) != 28 {
+	if len(templates) != 25 || len(apps) != 29 {
 		t.Fatal(len(templates))
 	}
 	for _, a := range apps {
-		if _, native := nativeApps[a.ID]; native {
+		if _, native := nativeApps[a.ID]; native || a.ID == layarID {
 			continue
 		}
 		t.Run(a.ID, func(t *testing.T) {

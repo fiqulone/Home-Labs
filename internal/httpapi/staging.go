@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"golang.org/x/sys/unix"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,6 +23,9 @@ func (m *module) staged(dir, hash string, spec obj) staging {
 				s.dirs = append(s.dirs, path)
 			}
 		}
+	}
+	if info, e := os.Lstat(dir + "/source"); e == nil && info.IsDir() {
+		s.dirs = append(s.dirs, dir+"/source")
 	}
 	for _, path := range s.dirs {
 		s.identities[path] = identity(path).Ino
@@ -49,6 +53,9 @@ func (m *module) discardStage(s staging) bool {
 	}
 	file := s.dir + "/compose.yaml"
 	for _, path := range s.dirs {
+		if path == s.dir+"/source" {
+			continue
+		}
 		entries, err := os.ReadDir(path)
 		if err != nil {
 			return false
@@ -62,9 +69,30 @@ func (m *module) discardStage(s staging) bool {
 	}
 	for i := len(s.dirs) - 1; i > 0; i-- {
 		path := s.dirs[i]
-		if !m.ready() || identity(path).Ino != s.identities[path] || unix.Rmdir(path) != nil {
+		if !m.ready() || identity(path).Ino != s.identities[path] {
+			return false
+		}
+		if path == s.dir+"/source" {
+			if !removeSourceTree(path) {
+				return false
+			}
+			continue
+		}
+		if unix.Rmdir(path) != nil {
 			return false
 		}
 	}
 	return m.ready() && identity(s.dir).Ino == s.identities[s.dir] && digest(file) == s.hash && os.Remove(file) == nil && unix.Rmdir(s.dir) == nil && syncDir(filepath.Dir(s.dir)) == nil
+}
+
+func removeSourceTree(root string) bool {
+	ok := true
+	filepath.WalkDir(root, func(path string, entry fs.DirEntry, e error) error {
+		if e != nil || !entry.IsDir() && !entry.Type().IsRegular() {
+			ok = false
+			return os.ErrInvalid
+		}
+		return nil
+	})
+	return ok && os.RemoveAll(root) == nil
 }

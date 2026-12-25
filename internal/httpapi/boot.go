@@ -124,7 +124,7 @@ func (m *module) capture(ctx context.Context, id, manifest string, spec obj) boo
 		item := resumeService{ID: c["id"].(string), Source: source, Target: v["target"].(string), Inode: st.Ino, Enabled: true, Depends: deps}
 		item.Stateless = n == "app" && (id == "adminer" || id == "phpmyadmin" || id == "cloudflaretunnel" || id == "aria2ariang") && source == m.appDir(id)+"/data/app"
 		for _, bind := range s["volumes"].([]obj)[1:] {
-			path := filepath.Join(m.appDir(id), bind["source"].(string))
+			path := resolveBind(m.appDir(id), bind["source"].(string))
 			stat := identity(path)
 			if stat.Mnt_id != st.Mnt_id {
 				return false

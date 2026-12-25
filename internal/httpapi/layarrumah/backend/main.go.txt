@@ -1,0 +1,133 @@
+package main
+
+import (
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+)
+
+type App struct {
+	db       *DB
+	media    string
+	data     string
+	web      string
+	user     string
+	pass     string
+	admin    string
+	hwaccel  string
+	secure   bool
+	queue    chan string
+	mu       sync.Mutex
+	streams  map[string]Stream
+	attempts map[string][]time.Time
+}
+
+func env(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func main() {
+	app := &App{
+		media:    env("MEDIA_DIR", "/media"),
+		data:     env("DATA_DIR", "/data"),
+		web:      env("WEB_DIR", "/app/web"),
+		user:     env("APP_USER", "keluarga"),
+		pass:     os.Getenv("APP_PASSWORD"),
+		admin:    os.Getenv("ADMIN_PASSWORD"),
+		hwaccel:  os.Getenv("HWACCEL"),
+		secure:   os.Getenv("COOKIE_SECURE") == "true",
+		queue:    make(chan string, 1024),
+		streams:  map[string]Stream{},
+		attempts: map[string][]time.Time{},
+	}
+	if len(app.pass) < 8 || len(app.admin) < 8 || app.pass == app.admin {
+		log.Fatal("APP_PASSWORD dan ADMIN_PASSWORD wajib diisi, minimal 8 karakter, dan harus berbeda")
+	}
+	root, err := filepath.EvalSymlinks(app.media)
+	if err != nil {
+		log.Fatalf("MEDIA_DIR tidak bisa dibaca: %v", err)
+	}
+	app.media = root
+	for _, dir := range []string{"converted", "covers"} {
+		if err := os.MkdirAll(filepath.Join(app.data, dir), 0o750); err != nil {
+			log.Fatal(err)
+		}
+	}
+	app.db, err = openDB(filepath.Join(app.data, "layar.db"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	go app.worker()
+	app.resume()
+
+	server := &http.Server{
+		Addr:              env("ADDR", ":8080"),
+		Handler:           app.routes(),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+	}
+	log.Printf("Layar Rumah berjalan di %s", server.Addr)
+	log.Fatal(server.ListenAndServe())
+}
+
+func (a *App) routes() http.Handler {
+	m := http.NewServeMux()
+	m.HandleFunc("POST /api/auth/login", a.login)
+	m.HandleFunc("POST /api/auth/logout", a.auth(a.logout))
+	m.HandleFunc("GET /api/auth/me", a.auth(a.me))
+	m.HandleFunc("POST /api/auth/admin", a.auth(a.elevate))
+
+	m.HandleFunc("GET /api/profiles", a.auth(a.listProfiles))
+	m.HandleFunc("POST /api/profiles", a.auth(a.createProfile))
+	m.HandleFunc("PUT /api/profiles/{id}", a.auth(a.updateProfile))
+	m.HandleFunc("DELETE /api/profiles/{id}", a.auth(a.deleteProfile))
+
+	m.HandleFunc("GET /api/videos", a.auth(a.listVideos))
+	m.HandleFunc("PUT /api/favorites/{id}", a.auth(a.addFavorite))
+	m.HandleFunc("DELETE /api/favorites/{id}", a.auth(a.removeFavorite))
+	m.HandleFunc("PUT /api/progress/{id}", a.auth(a.saveProgress))
+	m.HandleFunc("POST /api/watch/{id}", a.auth(a.watch))
+	m.HandleFunc("GET /api/stream/{session}", a.auth(a.stream))
+	m.HandleFunc("GET /api/covers/{id}/{kind}", a.auth(a.cover))
+
+	m.HandleFunc("GET /api/admin/files", a.adminOnly(a.files))
+	m.HandleFunc("GET /api/admin/frame", a.adminOnly(a.frame))
+	m.HandleFunc("GET /api/admin/videos", a.adminOnly(a.adminVideos))
+	m.HandleFunc("POST /api/admin/videos", a.adminOnly(a.createVideo))
+	m.HandleFunc("PUT /api/admin/videos/{id}", a.adminOnly(a.updateVideo))
+	m.HandleFunc("DELETE /api/admin/videos/{id}", a.adminOnly(a.deleteVideo))
+	m.HandleFunc("POST /api/admin/videos/{id}/cover", a.adminOnly(a.uploadCover))
+	m.HandleFunc("GET /api/admin/status", a.adminOnly(a.status))
+
+	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { fail(w, 404, "Endpoint tidak ada") })
+	m.HandleFunc("/", a.static)
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "same-origin")
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			h.Set("Cache-Control", "no-store")
+		}
+		m.ServeHTTP(w, r)
+	})
+}
+
+func (a *App) static(w http.ResponseWriter, r *http.Request) {
+	file := filepath.Join(a.web, filepath.Clean("/"+r.URL.Path))
+	if info, err := os.Stat(file); err != nil || info.IsDir() {
+		file = filepath.Join(a.web, "index.html")
+	}
+	if strings.HasSuffix(file, ".webmanifest") {
+		w.Header().Set("Content-Type", "application/manifest+json")
+	}
+	http.ServeFile(w, r, file)
+}

@@ -1,0 +1,214 @@
+package main
+
+import (
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+type Video struct {
+	ID          string  `json:"id"`
+	Path        string  `json:"path,omitempty"`
+	Title       string  `json:"title"`
+	Description string  `json:"description"`
+	Genre       string  `json:"genre"`
+	Type        string  `json:"type"`
+	Year        int     `json:"year"`
+	Series      string  `json:"series"`
+	Episode     int     `json:"episode"`
+	Kid         bool    `json:"kid"`
+	Published   bool    `json:"published"`
+	Duration    float64 `json:"duration"`
+	Width       int     `json:"width"`
+	Height      int     `json:"height"`
+	Status      string  `json:"status"`
+	Error       string  `json:"error,omitempty"`
+	Version     int     `json:"version"`
+	Position    float64 `json:"position"`
+	Favorite    bool    `json:"favorite"`
+	vcodec      string
+	acodec      string
+	pixfmt      string
+}
+
+const columns = "v.id, v.path, v.title, v.description, v.genre, v.type, v.year, v.series, v.episode, v.kid, v.published, v.duration, v.width, v.height, v.status, v.error, v.version, v.vcodec, v.acodec, v.pixfmt"
+
+type scanner interface{ Scan(...any) error }
+
+func scanVideo(s scanner, extra ...any) (Video, error) {
+	var v Video
+	dest := []any{&v.ID, &v.Path, &v.Title, &v.Description, &v.Genre, &v.Type, &v.Year, &v.Series, &v.Episode, &v.Kid, &v.Published, &v.Duration, &v.Width, &v.Height, &v.Status, &v.Error, &v.Version, &v.vcodec, &v.acodec, &v.pixfmt}
+	err := s.Scan(append(dest, extra...)...)
+	return v, err
+}
+
+func (a *App) video(id string) (Video, error) {
+	return scanVideo(a.db.QueryRow("SELECT "+columns+" FROM videos v WHERE v.id=?", id))
+}
+
+func (a *App) visible(p Profile, id string) (Video, bool) {
+	v, err := a.video(id)
+	return v, err == nil && v.Published && v.Status == "ready" && (!p.Kid || v.Kid)
+}
+
+func (a *App) listVideos(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.profile(w, r)
+	if !ok {
+		return
+	}
+	rows, err := a.db.Query("SELECT "+columns+`, COALESCE(g.position, 0), f.video IS NOT NULL FROM videos v
+		LEFT JOIN progress g ON g.video=v.id AND g.profile=?
+		LEFT JOIN favorites f ON f.video=v.id AND f.profile=?
+		WHERE v.published=1 AND v.status='ready' AND (?=0 OR v.kid=1) ORDER BY v.created DESC`, p.ID, p.ID, p.Kid)
+	if err != nil {
+		fail(w, 500, "Gagal membaca koleksi")
+		return
+	}
+	defer rows.Close()
+	out := []Video{}
+	for rows.Next() {
+		var position float64
+		var favorite bool
+		v, err := scanVideo(rows, &position, &favorite)
+		if err != nil {
+			continue
+		}
+		v.Path, v.Position, v.Favorite = "", position, favorite
+		out = append(out, v)
+	}
+	reply(w, 200, out)
+}
+
+func (a *App) addFavorite(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.profile(w, r)
+	if !ok {
+		return
+	}
+	v, ok := a.visible(p, r.PathValue("id"))
+	if !ok {
+		fail(w, 404, "Video tidak ditemukan")
+		return
+	}
+	a.db.Exec("INSERT OR IGNORE INTO favorites VALUES(?, ?)", p.ID, v.ID)
+	w.WriteHeader(204)
+}
+
+func (a *App) removeFavorite(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.profile(w, r)
+	if !ok {
+		return
+	}
+	a.db.Exec("DELETE FROM favorites WHERE profile=? AND video=?", p.ID, r.PathValue("id"))
+	w.WriteHeader(204)
+}
+
+func (a *App) saveProgress(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.profile(w, r)
+	if !ok {
+		return
+	}
+	var in struct{ Position float64 }
+	if !body(w, r, &in) {
+		return
+	}
+	v, ok := a.visible(p, r.PathValue("id"))
+	if !ok {
+		fail(w, 404, "Video tidak ditemukan")
+		return
+	}
+	if in.Position < 5 || in.Position > v.Duration*0.95 {
+		a.db.Exec("DELETE FROM progress WHERE profile=? AND video=?", p.ID, v.ID)
+	} else {
+		a.db.Exec("INSERT INTO progress VALUES(?, ?, ?, ?) ON CONFLICT(profile, video) DO UPDATE SET position=excluded.position, updated=excluded.updated", p.ID, v.ID, in.Position, time.Now().Unix())
+	}
+	w.WriteHeader(204)
+}
+
+type Stream struct {
+	owner   string
+	video   string
+	expires time.Time
+}
+
+func (a *App) watch(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.profile(w, r)
+	if !ok {
+		return
+	}
+	v, ok := a.visible(p, r.PathValue("id"))
+	if !ok {
+		fail(w, 404, "Video tidak ditemukan")
+		return
+	}
+	owner, _, _ := a.session(r)
+	id := token()
+	a.mu.Lock()
+	for k, s := range a.streams {
+		if time.Now().After(s.expires) {
+			delete(a.streams, k)
+		}
+	}
+	a.streams[id] = Stream{owner: owner, video: v.ID, expires: time.Now().Add(6 * time.Hour)}
+	a.mu.Unlock()
+	reply(w, 200, map[string]string{"url": "/api/stream/" + id})
+}
+
+func (a *App) playable(v Video) (string, error) {
+	if direct(v) {
+		return a.inside(v.Path)
+	}
+	return filepath.Join(a.data, "converted", v.ID+".mp4"), nil
+}
+
+func (a *App) stream(w http.ResponseWriter, r *http.Request) {
+	owner, _, _ := a.session(r)
+	a.mu.Lock()
+	s, ok := a.streams[r.PathValue("session")]
+	a.mu.Unlock()
+	if !ok || s.owner != owner || time.Now().After(s.expires) {
+		fail(w, 403, "Sesi tonton sudah habis")
+		return
+	}
+	if dest := r.Header.Get("Sec-Fetch-Dest"); dest != "" && dest != "video" && dest != "empty" || strings.EqualFold(r.Header.Get("Sec-Fetch-Mode"), "navigate") {
+		fail(w, 403, "Video hanya bisa diputar lewat aplikasi")
+		return
+	}
+	v, err := a.video(s.video)
+	if err != nil {
+		fail(w, 404, "Video tidak ditemukan")
+		return
+	}
+	path, err := a.playable(v)
+	if err != nil {
+		fail(w, 404, "File tidak ditemukan")
+		return
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		fail(w, 404, "File tidak ditemukan")
+		return
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		fail(w, 404, "File tidak ditemukan")
+		return
+	}
+	w.Header().Set("Content-Type", "video/mp4")
+	w.Header().Set("Content-Disposition", "inline")
+	w.Header().Set("Cache-Control", "private, no-store")
+	http.ServeContent(w, r, "", info.ModTime(), file)
+}
+
+func (a *App) cover(w http.ResponseWriter, r *http.Request) {
+	kind := r.PathValue("kind")
+	v, err := a.video(r.PathValue("id"))
+	if err != nil || (kind != "poster" && kind != "backdrop") {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	http.ServeFile(w, r, a.coverPath(v.ID, kind))
+}

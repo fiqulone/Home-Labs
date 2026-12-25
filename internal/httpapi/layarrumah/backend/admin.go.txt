@@ -1,0 +1,278 @@
+package main
+
+import (
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+	"unicode/utf8"
+)
+
+type Entry struct {
+	Name  string `json:"name"`
+	Path  string `json:"path"`
+	Dir   bool   `json:"dir"`
+	Size  int64  `json:"size"`
+	Added bool   `json:"added"`
+}
+
+func (a *App) files(w http.ResponseWriter, r *http.Request) {
+	rel := path.Clean("/" + r.URL.Query().Get("dir"))
+	full, err := a.inside(rel)
+	if err != nil {
+		fail(w, 404, "Folder tidak ditemukan")
+		return
+	}
+	list, err := os.ReadDir(full)
+	if err != nil {
+		fail(w, 403, "Folder tidak bisa dibaca")
+		return
+	}
+	added := map[string]bool{}
+	if rows, err := a.db.Query("SELECT path FROM videos"); err == nil {
+		for rows.Next() {
+			var p string
+			rows.Scan(&p)
+			added[p] = true
+		}
+		rows.Close()
+	}
+	dirs, files := []Entry{}, []Entry{}
+	for _, e := range list {
+		if strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		child := path.Join(rel, e.Name())
+		target, err := a.inside(child)
+		if err != nil {
+			continue
+		}
+		info, err := os.Stat(target)
+		if err != nil {
+			continue
+		}
+		if info.IsDir() {
+			dirs = append(dirs, Entry{Name: e.Name(), Path: child, Dir: true})
+		} else if extensions[strings.ToLower(filepath.Ext(e.Name()))] {
+			files = append(files, Entry{Name: e.Name(), Path: child, Size: info.Size(), Added: added[child]})
+		}
+	}
+	reply(w, 200, append(dirs, files...))
+}
+
+func (a *App) source(rel string) (string, bool) {
+	full, err := a.inside(rel)
+	if err != nil || !extensions[strings.ToLower(filepath.Ext(full))] {
+		return "", false
+	}
+	info, err := os.Stat(full)
+	return full, err == nil && info.Mode().IsRegular()
+}
+
+func (a *App) frame(w http.ResponseWriter, r *http.Request) {
+	src, ok := a.source(r.URL.Query().Get("path"))
+	if !ok {
+		fail(w, 404, "File tidak ditemukan")
+		return
+	}
+	info, err := probe(src)
+	if err != nil {
+		fail(w, 422, "Video tidak bisa dibaca")
+		return
+	}
+	percent, _ := strconv.ParseFloat(r.URL.Query().Get("at"), 64)
+	percent = max(0, min(95, percent))
+	cmd := exec.CommandContext(r.Context(), "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-ss", seconds(info.Duration*percent/100), "-protocol_whitelist", "file,pipe", "-i", src, "-frames:v", "1", "-vf", crop(240, 360), "-f", "image2pipe", "-c:v", "mjpeg", "pipe:1")
+	out, err := cmd.Output()
+	if err != nil || len(out) == 0 {
+		fail(w, 422, "Cuplikan gagal dibuat")
+		return
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Write(out)
+}
+
+func (a *App) adminVideos(w http.ResponseWriter, r *http.Request) {
+	rows, err := a.db.Query("SELECT " + columns + " FROM videos v ORDER BY v.created DESC")
+	if err != nil {
+		fail(w, 500, "Gagal membaca koleksi")
+		return
+	}
+	defer rows.Close()
+	out := []Video{}
+	for rows.Next() {
+		if v, err := scanVideo(rows); err == nil {
+			out = append(out, v)
+		}
+	}
+	reply(w, 200, out)
+}
+
+type input struct {
+	Video
+	FrameAt *float64 `json:"frameAt"`
+}
+
+func readVideo(w http.ResponseWriter, r *http.Request) (input, bool) {
+	var in input
+	if !body(w, r, &in) {
+		return in, false
+	}
+	in.Title, in.Series, in.Genre = strings.TrimSpace(in.Title), strings.TrimSpace(in.Series), strings.TrimSpace(in.Genre)
+	n := utf8.RuneCountInString
+	switch {
+	case in.Title == "" || n(in.Title) > 80:
+		fail(w, 400, "Nama video 1 sampai 80 karakter")
+	case n(in.Description) > 400 || n(in.Series) > 80 || n(in.Genre) > 30 || in.Genre == "":
+		fail(w, 400, "Isian terlalu panjang atau genre kosong")
+	case in.Type != "film" && in.Type != "serial":
+		fail(w, 400, "Jenis harus film atau serial")
+	case in.Year < 1900 || in.Year > 2100 || in.Episode < 0:
+		fail(w, 400, "Tahun atau episode tidak valid")
+	default:
+		return in, true
+	}
+	return in, false
+}
+
+func (a *App) createVideo(w http.ResponseWriter, r *http.Request) {
+	in, ok := readVideo(w, r)
+	if !ok {
+		return
+	}
+	rel := path.Clean("/" + in.Path)
+	src, ok := a.source(rel)
+	if !ok {
+		fail(w, 404, "File tidak ditemukan")
+		return
+	}
+	info, err := probe(src)
+	if err != nil {
+		fail(w, 422, "Video tidak bisa dibaca")
+		return
+	}
+	id := token()[:16]
+	_, err = a.db.Exec(`INSERT INTO videos(id, path, title, description, genre, type, year, series, episode, kid, published, duration, width, height, vcodec, acodec, pixfmt, status, created)
+		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'ready',?)`, id, rel, in.Title, in.Description, in.Genre, in.Type, in.Year, in.Series, in.Episode, in.Kid, in.Published, info.Duration, info.Width, info.Height, info.Video, info.Audio, info.PixFmt, time.Now().UnixNano())
+	if err != nil {
+		fail(w, 409, "Video itu sudah ada di koleksi")
+		return
+	}
+	at := 10.0
+	if in.FrameAt != nil {
+		at = max(0, min(95, *in.FrameAt))
+	}
+	if err := a.frameCovers(id, src, info.Duration*at/100); err != nil {
+		a.db.Exec("DELETE FROM videos WHERE id=?", id)
+		fail(w, 422, "Cover gagal dibuat")
+		return
+	}
+	if v, err := a.video(id); err == nil && !direct(v) {
+		a.enqueue(id)
+	}
+	reply(w, 201, map[string]string{"id": id})
+}
+
+func (a *App) updateVideo(w http.ResponseWriter, r *http.Request) {
+	in, ok := readVideo(w, r)
+	if !ok {
+		return
+	}
+	v, err := a.video(r.PathValue("id"))
+	if err != nil {
+		fail(w, 404, "Video tidak ditemukan")
+		return
+	}
+	if in.FrameAt != nil {
+		src, ok := a.source(v.Path)
+		if !ok || a.frameCovers(v.ID, src, v.Duration*max(0, min(95, *in.FrameAt))/100) != nil {
+			fail(w, 422, "Cover gagal dibuat")
+			return
+		}
+	}
+	a.db.Exec("UPDATE videos SET title=?, description=?, genre=?, type=?, year=?, series=?, episode=?, kid=?, published=?, version=version+1 WHERE id=?",
+		in.Title, in.Description, in.Genre, in.Type, in.Year, in.Series, in.Episode, in.Kid, in.Published, v.ID)
+	if v.Status == "error" {
+		a.enqueue(v.ID)
+	}
+	reply(w, 200, map[string]string{"id": v.ID})
+}
+
+func (a *App) deleteVideo(w http.ResponseWriter, r *http.Request) {
+	v, err := a.video(r.PathValue("id"))
+	if err != nil {
+		fail(w, 404, "Video tidak ditemukan")
+		return
+	}
+	a.db.Exec("DELETE FROM videos WHERE id=?", v.ID)
+	os.Remove(filepath.Join(a.data, "converted", v.ID+".mp4"))
+	os.Remove(a.coverPath(v.ID, "poster"))
+	os.Remove(a.coverPath(v.ID, "backdrop"))
+	w.WriteHeader(204)
+}
+
+func (a *App) uploadCover(w http.ResponseWriter, r *http.Request) {
+	v, err := a.video(r.PathValue("id"))
+	if err != nil {
+		fail(w, 404, "Video tidak ditemukan")
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 10<<20)
+	file, _, err := r.FormFile("image")
+	if err != nil {
+		fail(w, 400, "Gambar maksimal 10 MB")
+		return
+	}
+	defer file.Close()
+	head := make([]byte, 512)
+	n, _ := io.ReadFull(file, head)
+	decoder := map[string]string{"image/jpeg": "mjpeg", "image/png": "png", "image/webp": "webp"}[http.DetectContentType(head[:n])]
+	if decoder == "" {
+		fail(w, 415, "Pakai gambar JPG, PNG, atau WebP")
+		return
+	}
+	temp, err := os.CreateTemp(filepath.Join(a.data, "covers"), "upload-*")
+	if err != nil {
+		fail(w, 500, "Gagal menyimpan")
+		return
+	}
+	defer os.Remove(temp.Name())
+	defer temp.Close()
+	if _, err := io.Copy(temp, io.MultiReader(strings.NewReader(string(head[:n])), file)); err != nil {
+		fail(w, 500, "Gagal menyimpan")
+		return
+	}
+	for kind, size := range map[string][2]int{"poster": {600, 900}, "backdrop": {1280, 720}} {
+		if err := ffmpeg("-protocol_whitelist", "file", "-f", "image2", "-c:v", decoder, "-i", temp.Name(), "-frames:v", "1", "-vf", crop(size[0], size[1]), "-c:v", "libwebp", "-quality", "82", a.coverPath(v.ID, kind)); err != nil {
+			fail(w, 422, "Gambar tidak bisa dibaca")
+			return
+		}
+	}
+	a.db.Exec("UPDATE videos SET version=version+1 WHERE id=?", v.ID)
+	w.WriteHeader(204)
+}
+
+func (a *App) status(w http.ResponseWriter, r *http.Request) {
+	var fs syscall.Statfs_t
+	syscall.Statfs(a.media, &fs)
+	a.mu.Lock()
+	watching := 0
+	for _, s := range a.streams {
+		if time.Now().Before(s.expires) {
+			watching++
+		}
+	}
+	a.mu.Unlock()
+	reply(w, 200, map[string]any{
+		"diskTotal": fs.Blocks * uint64(fs.Bsize),
+		"diskFree":  fs.Bavail * uint64(fs.Bsize),
+		"sessions":  watching,
+		"hwaccel":   a.hwaccel,
+	})
+}

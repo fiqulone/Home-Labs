@@ -81,9 +81,9 @@ func (m *module) movedCandidate(id string) (resumePlan, obj, bool) {
 		old.Depends = deps
 		binds := []volumeBind{}
 		for _, v := range service.Volumes {
-			source := filepath.Join(dir, v.Source)
+			source := resolveBind(dir, v.Source)
 			st := identity(source)
-			if v.Type != "bind" || source != root && filepath.Dir(source) != root || st.Ino == 0 || st.Mnt_id != identity(m.home).Mnt_id {
+			if v.Type != "bind" || !m.bindAllowed(id, dir, source, v.Target) || st.Ino == 0 || st.Mnt_id != identity(m.home).Mnt_id {
 				return p, installed, false
 			}
 			binds = append(binds, volumeBind{source, v.Target, "bind", st.Ino})

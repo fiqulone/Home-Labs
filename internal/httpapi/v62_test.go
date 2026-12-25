@@ -95,7 +95,7 @@ func TestCatalogRecount62(t *testing.T) {
 	t.Setenv("HL_DOCKER_SOCKET", "")
 	t.Setenv("HL_CATALOG", "")
 	var apps []app
-	if json.Unmarshal(catalog, &apps) != nil || len(apps) != 28 || len(templates) != 25 || len(nativeApps) != 3 {
+	if json.Unmarshal(catalog, &apps) != nil || len(apps) != 29 || len(templates) != 25 || len(nativeApps) != 3 {
 		t.Fatal("hitung ulang", len(apps), len(templates), len(nativeApps))
 	}
 	seen := map[string]bool{}
@@ -109,7 +109,7 @@ func TestCatalogRecount62(t *testing.T) {
 		categories[a.Category]++
 		_, native := nativeApps[a.ID]
 		tpl, recipe := templates[a.ID]
-		if native == recipe {
+		if native == recipe && a.ID != layarID {
 			t.Fatal("native/resep tidak eksklusif", a.ID, native, recipe)
 		}
 		for _, s := range tpl.Services {
@@ -139,7 +139,7 @@ func TestCatalogRecount62(t *testing.T) {
 			t.Fatal("pin yatim", ref)
 		}
 	}
-	want := map[string]int{"Media": 3, "Berkas": 3, "Jaringan": 8, "Unduhan": 3, "Database": 8, "Produktivitas": 1, "Rumah": 1, "Keamanan": 1}
+	want := map[string]int{"Media": 4, "Berkas": 3, "Jaringan": 8, "Unduhan": 3, "Database": 8, "Produktivitas": 1, "Rumah": 1, "Keamanan": 1}
 	for name, count := range want {
 		if categories[name] != count {
 			t.Fatal("kategori", name, categories[name], count)
@@ -158,7 +158,7 @@ func TestCatalogRecount62(t *testing.T) {
 		return w.Body.Bytes()
 	}
 	var listed []app
-	if json.Unmarshal(call("/_core/apps", 200), &listed) != nil || len(listed) != 28 || listed[0].ID != "jellyfin" || listed[27].ID != "vaultwarden" {
+	if json.Unmarshal(call("/_core/apps", 200), &listed) != nil || len(listed) != 29 || listed[0].ID != "jellyfin" || listed[1].ID != "layarrumah" || listed[28].ID != "vaultwarden" {
 		t.Fatal("daftar katalog", len(listed))
 	}
 	var detail app

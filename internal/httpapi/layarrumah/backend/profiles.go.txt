@@ -1,0 +1,90 @@
+package main
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+)
+
+type Profile struct {
+	ID     int    `json:"id"`
+	Name   string `json:"name"`
+	Mascot int    `json:"mascot"`
+	Kid    bool   `json:"kid"`
+	Main   bool   `json:"main"`
+}
+
+func (a *App) listProfiles(w http.ResponseWriter, r *http.Request) {
+	rows, err := a.db.Query("SELECT id, name, mascot, kid, main FROM profiles ORDER BY id")
+	if err != nil {
+		fail(w, 500, "Gagal membaca profil")
+		return
+	}
+	defer rows.Close()
+	out := []Profile{}
+	for rows.Next() {
+		var p Profile
+		rows.Scan(&p.ID, &p.Name, &p.Mascot, &p.Kid, &p.Main)
+		out = append(out, p)
+	}
+	reply(w, 200, out)
+}
+
+func readProfile(w http.ResponseWriter, r *http.Request) (Profile, bool) {
+	var p Profile
+	if !body(w, r, &p) {
+		return p, false
+	}
+	p.Name = strings.TrimSpace(p.Name)
+	if p.Name == "" || utf8.RuneCountInString(p.Name) > 16 || p.Mascot < 0 || p.Mascot > 4 {
+		fail(w, 400, "Nama profil 1 sampai 16 karakter")
+		return p, false
+	}
+	return p, true
+}
+
+func (a *App) createProfile(w http.ResponseWriter, r *http.Request) {
+	p, ok := readProfile(w, r)
+	if !ok {
+		return
+	}
+	res, err := a.db.Exec("INSERT INTO profiles(name, mascot, kid) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM profiles) < 5", p.Name, p.Mascot, p.Kid)
+	if err != nil {
+		fail(w, 409, "Nama itu sudah dipakai")
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		fail(w, 409, "Maksimal 5 profil")
+		return
+	}
+	w.WriteHeader(201)
+}
+
+func (a *App) updateProfile(w http.ResponseWriter, r *http.Request) {
+	p, ok := readProfile(w, r)
+	if !ok {
+		return
+	}
+	if _, err := a.db.Exec("UPDATE profiles SET name=?, mascot=?, kid=CASE main WHEN 1 THEN 0 ELSE ? END WHERE id=?", p.Name, p.Mascot, p.Kid, r.PathValue("id")); err != nil {
+		fail(w, 409, "Nama itu sudah dipakai")
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (a *App) deleteProfile(w http.ResponseWriter, r *http.Request) {
+	a.db.Exec("DELETE FROM profiles WHERE id=? AND main=0", r.PathValue("id"))
+	w.WriteHeader(204)
+}
+
+func (a *App) profile(w http.ResponseWriter, r *http.Request) (Profile, bool) {
+	var p Profile
+	id, _ := strconv.Atoi(r.URL.Query().Get("profile"))
+	err := a.db.QueryRow("SELECT id, kid FROM profiles WHERE id=?", id).Scan(&p.ID, &p.Kid)
+	if err != nil {
+		fail(w, 400, "Profil tidak ditemukan")
+		return p, false
+	}
+	return p, true
+}

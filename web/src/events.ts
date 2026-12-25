@@ -25,6 +25,8 @@ type Snapshot = {
   memory: { usedBytes: number; totalBytes: number } | null;
   temperature: { celsius: number } | null;
   powerW?: number | null;
+  powerSource?: string;
+  powerParts?: Record<string, number> | null;
   uptimeSec: number | null;
   interfaces: Port[];
   storage?: { volumes: Volume[]; drives?: object[] } | null;
@@ -78,6 +80,8 @@ export function connect(panel: Panel) {
       ram: data.memory?.totalBytes,
       temperature: data.temperature?.celsius,
       power: typeof data.powerW === "number" ? data.powerW : undefined,
+      powerSource: data.powerSource,
+      powerParts: data.powerParts || undefined,
       uptime: data.uptimeSec,
       serverTime: data.at,
       disks: volumes?.length

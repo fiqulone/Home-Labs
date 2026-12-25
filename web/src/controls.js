@@ -781,16 +781,30 @@ export function mountDashboard(sample) {
       ? sensor(data.temperature)
       : "—";
     const watt = Number.isFinite(data.power) ? data.power : null;
-    const powerInfo = $("powerInfo");
-    powerInfo.textContent =
+    const powerLabels = {
+      platform: "Total platform (RAPL psys)",
+      "cpu+dram": "CPU + DRAM (RAPL)",
+      cpu: "Paket CPU (RAPL)",
+      sensor: "Sensor board",
+      battery: "Baterai",
+    };
+    $("powerValue").textContent =
+      watt === null ? "—" : watt.toFixed(1).replace(".", ",") + " W";
+    $("powerCost").textContent =
       watt === null
-        ? "Daya CPU —"
-        : watt.toFixed(1).replace(".", ",") +
-          " W · ±Rp " +
+        ? ""
+        : "±Rp " +
           Math.round((watt / 1000) * 24 * 1444.7).toLocaleString("id-ID") +
           "/hari";
-    powerInfo.title =
-      "Estimasi paket CPU saja (Intel RAPL), tarif R-1 1300/2200 VA Rp1.444,70/kWh. Belum termasuk disk, PSU, dan kipas.";
+    $("powerSource").textContent =
+      powerLabels[data.powerSource] || "Sensor tidak tersedia";
+    const parts = Object.entries(data.powerParts || {})
+      .map(([name, value]) => name + " " + Number(value).toFixed(1).replace(".", ",") + " W")
+      .join(" · ");
+    $("powerStrip").title =
+      "Daya total terukur" +
+      (parts ? " (" + parts + ")" : "") +
+      ". Biaya memakai tarif R-1 1300/2200 VA Rp1.444,70/kWh.";
     showUptime(data.uptime);
     diskError = error || data.diskError || "";
     drives = data.disks || [];
@@ -1952,19 +1966,76 @@ export function mountDashboard(sample) {
       );
     });
   }
-  bb.addEventListener("click", async () => {
-    pop.querySelector(".h").textContent = "Home Labs";
-    pop.querySelector(".t").textContent = demo ? "Demo" : "Monitoring server";
-    if (!demo && !pop.hidden) {
-      try {
-        const r = await fetch("/_core/notifications");
-        const rows = await r.json();
-        if (rows.length)
-          pop.querySelector(".t").textContent =
-            rows[0].action + " · " + rows[0].name;
-      } catch {}
+  function relativeTime(at) {
+    const minutes = Math.max(0, Math.floor((Date.now() - at * 1000) / 60000));
+    return minutes < 1
+      ? "Baru saja"
+      : minutes < 60
+        ? minutes + " menit lalu"
+        : minutes < 1440
+          ? Math.floor(minutes / 60) + " jam lalu"
+          : minutes < 10080
+            ? Math.floor(minutes / 1440) + " hari lalu"
+            : new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(at * 1000);
+  }
+  function drawNotifications(rows) {
+    const list = $("popList");
+    list.replaceChildren();
+    const badge = $("bbBadge");
+    badge.hidden = !rows.length;
+    badge.textContent = rows.length > 9 ? "9+" : String(rows.length);
+    $("popCount").textContent = rows.length ? rows.length + " terbaru" : "";
+    if (!rows.length) {
+      const empty = document.createElement("p");
+      empty.className = "popEmpty";
+      empty.textContent = "Tidak ada notifikasi.";
+      list.append(empty);
+      return;
     }
+    for (const row of rows.slice(0, 8)) {
+      const item = document.createElement("div");
+      item.className = "popItem";
+      const dot = document.createElement("span");
+      dot.className = "popDot";
+      const body = document.createElement("div");
+      const action = document.createElement("strong");
+      action.textContent = row.action || "Aktivitas";
+      const name = document.createElement("span");
+      name.textContent = row.name || "";
+      body.append(action, name);
+      const time = document.createElement("time");
+      time.textContent = row.at ? relativeTime(row.at) : "";
+      item.append(dot, body, time);
+      list.append(item);
+    }
+  }
+  async function loadNotifications() {
+    if (demo) {
+      const now = Math.floor(Date.now() / 1000);
+      drawNotifications([
+        { action: "Terpasang", name: "layarrumah", at: now - 300 },
+        { action: "Backup selesai", name: "nextcloud", at: now - 3600 },
+        { action: "Periksa jurnal instalasi", name: "aria2", at: now - 86400 },
+      ]);
+      return;
+    }
+    try {
+      const r = await fetch("/_core/notifications");
+      if (!r.ok) throw Error(r.status);
+      drawNotifications(await r.json());
+    } catch {
+      const list = $("popList");
+      list.replaceChildren();
+      const empty = document.createElement("p");
+      empty.className = "popEmpty";
+      empty.textContent = "Notifikasi tidak dapat dimuat.";
+      list.append(empty);
+    }
+  }
+  bb.addEventListener("click", () => {
+    if (!pop.hidden) loadNotifications();
   });
+  loadNotifications();
   if (demo) {
     sample.preview(applyPorts);
     setInterval(() => sample.preview(applyPorts), 5000);

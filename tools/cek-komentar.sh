@@ -12,7 +12,7 @@ try:
 except ImportError:
     print('Pygments diperlukan untuk pemeriksaan. Pasang di lingkungan pengembangan dengan python3 -m pip install Pygments.',file=sys.stderr)
     raise SystemExit(2)
-langs={'.go':'go','.vue':'vue','.ts':'typescript','.mts':'typescript','.cts':'typescript','.tsx':'tsx','.js':'javascript','.mjs':'javascript','.cjs':'javascript','.jsx':'jsx','.css':'css','.scss':'scss','.html':'html','.htm':'html','.sql':'sql','.sh':'bash','.bash':'bash','.py':'python','.yaml':'yaml','.yml':'yaml','.svg':'xml'}
+langs={'.go':'go','.vue':'vue','.ts':'typescript','.mts':'typescript','.cts':'typescript','.tsx':'typescript','.js':'javascript','.mjs':'javascript','.cjs':'javascript','.jsx':'jsx','.css':'css','.scss':'scss','.html':'html','.htm':'html','.sql':'sql','.sh':'bash','.bash':'bash','.py':'python','.yaml':'yaml','.yml':'yaml','.svg':'xml'}
 skip={'.git','.venv','venv','node_modules','vendor','dist','build','coverage','arsip','__pycache__','.cache','.vite'}
 def fail(e):
     print(e,file=sys.stderr)

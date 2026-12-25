@@ -2,9 +2,82 @@ package monitor
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
+
+func fakeSys(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	for name, content := range files {
+		path := filepath.Join(root, name)
+		if os.MkdirAll(filepath.Dir(path), 0700) != nil || os.WriteFile(path, []byte(content), 0600) != nil {
+			t.Fatal(name)
+		}
+	}
+	old := sysRoot
+	sysRoot = root
+	t.Cleanup(func() { sysRoot = old })
+	return root
+}
+
+func TestPowerTotal113(t *testing.T) {
+	root := fakeSys(t, map[string]string{
+		"class/powercap/intel-rapl:0/name":                  "package-0",
+		"class/powercap/intel-rapl:0/energy_uj":             "1000000",
+		"class/powercap/intel-rapl:0/max_energy_range_uj":   "100000000",
+		"class/powercap/intel-rapl:0:0/name":                "core",
+		"class/powercap/intel-rapl:0:0/energy_uj":           "500000",
+		"class/powercap/intel-rapl:0:1/name":                "dram",
+		"class/powercap/intel-rapl:0:1/energy_uj":           "2000000",
+		"class/powercap/intel-rapl:0:1/max_energy_range_uj": "100000000",
+	})
+	s := sampler{}
+	now := time.Now()
+	if got, kind, _ := s.power(now); got != nil || kind != "cpu+dram" {
+		t.Fatal("sampel pertama", got, kind)
+	}
+	os.WriteFile(root+"/class/powercap/intel-rapl:0/energy_uj", []byte("11000000"), 0600)
+	os.WriteFile(root+"/class/powercap/intel-rapl:0:0/energy_uj", []byte("9500000"), 0600)
+	os.WriteFile(root+"/class/powercap/intel-rapl:0:1/energy_uj", []byte("4000000"), 0600)
+	got, kind, parts := s.power(now.Add(time.Second))
+	if got != 12.0 || kind != "cpu+dram" || parts["package-0"] != 10.0 || parts["dram"] != 2.0 || parts["core"] != nil {
+		t.Fatal("total package+dram", got, kind, parts)
+	}
+}
+
+func TestPowerPsys113(t *testing.T) {
+	root := fakeSys(t, map[string]string{
+		"class/powercap/intel-rapl:0/name":      "package-0",
+		"class/powercap/intel-rapl:0/energy_uj": "0",
+		"class/powercap/intel-rapl:1/name":      "psys",
+		"class/powercap/intel-rapl:1/energy_uj": "0",
+	})
+	s := sampler{}
+	now := time.Now()
+	s.power(now)
+	os.WriteFile(root+"/class/powercap/intel-rapl:0/energy_uj", []byte("5000000"), 0600)
+	os.WriteFile(root+"/class/powercap/intel-rapl:1/energy_uj", []byte("18000000"), 0600)
+	got, kind, parts := s.power(now.Add(time.Second))
+	if got != 18.0 || kind != "platform" || len(parts) != 1 {
+		t.Fatal("psys total platform", got, kind, parts)
+	}
+}
+
+func TestPowerSensor113(t *testing.T) {
+	fakeSys(t, map[string]string{
+		"class/hwmon/hwmon0/name":          "ina219",
+		"class/hwmon/hwmon0/power1_input":  "6500000",
+		"class/hwmon/hwmon0/power1_label":  "input",
+		"class/powercap/intel-rapl:0/name": "core",
+	})
+	s := sampler{}
+	got, kind, parts := s.power(time.Now())
+	if got != 6.5 || kind != "sensor" || parts["input"] != 6.5 {
+		t.Fatal("sensor board", got, kind, parts)
+	}
+}
 
 func TestPowerRAPL(t *testing.T) {
 	if _, e := os.Stat("/sys/class/powercap/intel-rapl:0/energy_uj"); e != nil {
@@ -12,11 +85,11 @@ func TestPowerRAPL(t *testing.T) {
 	}
 	s := sampler{}
 	now := time.Now()
-	if got := s.power(now); got != nil {
+	if got, _, _ := s.power(now); got != nil {
 		t.Fatal("sampel pertama harus kosong", got)
 	}
 	time.Sleep(50 * time.Millisecond)
-	got := s.power(time.Now())
+	got, _, _ := s.power(time.Now())
 	watts, ok := got.(float64)
 	if !ok || watts < 0 || watts > 100000 {
 		t.Fatal("watt tidak valid", got)

@@ -594,7 +594,7 @@ function reset() {
   backupTask.value="";
   backupPhase.value="";
   canCancel.value=false;
-  initialPassword.value=""; adminName.value=""; adminEmail.value=""; migrationFile.value=""; migrationURL.value=""; migrationPassphrase.value="";
+  initialPassword.value=""; adminPassword.value=""; mediaFolder.value="Files"; adminName.value=""; adminEmail.value=""; migrationFile.value=""; migrationURL.value=""; migrationPassphrase.value="";
   accessMode.value="http"; domain.value=""; githubToken.value="";
   tables.value=[]; sample.value=undefined; rowTerm.value="";
   deployment.value = undefined;
@@ -1001,6 +1001,7 @@ function manualCompose(){
  return data;
 }
 const initialPassword=ref("");
+const adminPassword=ref(""), mediaFolder=ref("Files");
 const adminName=ref(""), adminEmail=ref(""), migrationFile=ref(""), migrationURL=ref(""), migrationPassphrase=ref("");
 const accessMode=ref("http"), domain=ref(""), githubToken=ref("");
 const importing = ref(false),
@@ -1089,6 +1090,11 @@ async function install() {
   if(body.appId==="vpnmanager"){
     if(initialPassword.value.length<10||/[\s"'\\$`]/.test(initialPassword.value)) throw Error("Kata sandi admin VPN Manager minimal 10 karakter tanpa spasi, tanda kutip, garis miring terbalik, dolar, atau backtick.");
     Object.assign(body,{initialPassword:initialPassword.value});
+  }
+  if(body.appId==="layarrumah"){
+    if(initialPassword.value.length<8||adminPassword.value.length<8||initialPassword.value===adminPassword.value) throw Error("Isi kata sandi keluarga dan admin yang berbeda, minimal 8 karakter.");
+    if(!mediaFolder.value.trim()) throw Error("Isi folder media di HOME, contoh Files.");
+    Object.assign(body,{initialPassword:initialPassword.value,adminPassword:adminPassword.value,mediaFolder:mediaFolder.value.trim()});
   }
   if(body.appId==="paperlessngx"){
     if(!/^[!-~]{12,128}$/.test(initialPassword.value)||initialPassword.value.includes("$")) throw Error("Gunakan 12–128 karakter ASCII tanpa spasi atau tanda dolar.");
@@ -1739,7 +1745,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v112 · Linux</p>
+                <p>Home Labs v113 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -1938,7 +1944,7 @@ function begin() {
                     <span>{{ selected.native ? "Native" : (selected.images?.length || 0) + " layanan" }}</span
                     ><span>Port {{ selected.port }}</span
                     ><span>{{
-                      selected.native ? "Bukan kontainer" : selected.locked ? "Digest terkunci" : "Perlu persiapan"
+                      selected.native ? "Bukan kontainer" : selected.id==='layarrumah' ? "Image lokal" : selected.locked ? "Digest terkunci" : "Perlu persiapan"
                     }}</span>
                   </div>
                   <details>
@@ -1984,6 +1990,11 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                     <input class="field" v-model="initialPassword" type="password" required autocomplete="new-password" minlength="10" maxlength="128" />
                     <small>WireGuard/OpenVPN berjalan native, bukan kontainer, dengan kuota terpisah. Secret 2FA admin dibuat otomatis di config/admin-totp.txt pada folder instalasi; masukkan ke aplikasi authenticator sebelum login pertama.</small>
                   </label>
+                  <template v-if="selected.id==='layarrumah'">
+                    <label>Kata sandi keluarga<input class="field" v-model="initialPassword" type="password" required autocomplete="new-password" minlength="8" maxlength="128" /><small>Untuk masuk sebagai keluarga (pengguna: keluarga). Minimal 8 karakter.</small></label>
+                    <label>Kata sandi admin<input class="field" v-model="adminPassword" type="password" required autocomplete="new-password" minlength="8" maxlength="128" /><small>Untuk halaman admin. Wajib berbeda dari kata sandi keluarga.</small></label>
+                    <label>Folder media di HOME<input class="field" v-model="mediaFolder" required autocomplete="off" maxlength="200" placeholder="Files" /><small>Relatif terhadap HOME, contoh Files atau Files/Film. Dipasang hanya-baca; file asli tidak disalin. Image dibangun lokal saat pemasangan, perlu internet.</small></label>
+                  </template>
                   <label v-if="selected.id==='paperlessngx'">Kata sandi awal admin Paperless-ngx
                     <input class="field" v-model="initialPassword" type="password" required autocomplete="new-password" minlength="12" maxlength="128" />
                     <small>Gunakan 12–128 karakter ASCII tanpa spasi atau tanda dolar. Simpan kata sandi sebelum memasang.</small>

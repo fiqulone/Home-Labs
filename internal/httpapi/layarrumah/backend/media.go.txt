@@ -1,0 +1,181 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var extensions = map[string]bool{".mp4": true, ".m4v": true, ".mov": true, ".mkv": true, ".webm": true, ".avi": true, ".ts": true}
+
+func (a *App) inside(rel string) (string, error) {
+	full, err := filepath.EvalSymlinks(filepath.Join(a.media, filepath.Clean("/"+rel)))
+	if err != nil {
+		return "", err
+	}
+	if full != a.media && !strings.HasPrefix(full, a.media+string(os.PathSeparator)) {
+		return "", errors.New("di luar folder media")
+	}
+	return full, nil
+}
+
+type Probe struct {
+	Duration      float64
+	Width, Height int
+	Video, Audio  string
+	PixFmt        string
+}
+
+func probe(path string) (Probe, error) {
+	var p Probe
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-show_entries", "format=duration:stream=codec_type,codec_name,width,height,pix_fmt:stream_disposition=attached_pic", "-of", "json", path).Output()
+	if err != nil {
+		return p, err
+	}
+	var data struct {
+		Format  struct{ Duration string }
+		Streams []struct {
+			CodecType   string `json:"codec_type"`
+			CodecName   string `json:"codec_name"`
+			Width       int
+			Height      int
+			PixFmt      string         `json:"pix_fmt"`
+			Disposition map[string]int `json:"disposition"`
+		}
+	}
+	if err := json.Unmarshal(out, &data); err != nil {
+		return p, err
+	}
+	p.Duration, _ = strconv.ParseFloat(data.Format.Duration, 64)
+	for _, s := range data.Streams {
+		if s.CodecType == "video" && p.Video == "" && s.Disposition["attached_pic"] == 0 {
+			p.Video, p.Width, p.Height, p.PixFmt = s.CodecName, s.Width, s.Height, s.PixFmt
+		}
+		if s.CodecType == "audio" && p.Audio == "" {
+			p.Audio = s.CodecName
+		}
+	}
+	if p.Video == "" {
+		return p, errors.New("tidak ada video di file ini")
+	}
+	return p, nil
+}
+
+func direct(v Video) bool {
+	ext := strings.ToLower(filepath.Ext(v.Path))
+	return (ext == ".mp4" || ext == ".m4v" || ext == ".mov") && v.vcodec == "h264" && v.pixfmt == "yuv420p" && (v.acodec == "aac" || v.acodec == "mp3" || v.acodec == "")
+}
+
+func (a *App) resume() {
+	rows, err := a.db.Query("SELECT id FROM videos WHERE status IN ('queued', 'processing')")
+	if err != nil {
+		return
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		rows.Scan(&id)
+		ids = append(ids, id)
+	}
+	rows.Close()
+	for _, id := range ids {
+		a.enqueue(id)
+	}
+}
+
+func (a *App) enqueue(id string) {
+	a.db.Exec("UPDATE videos SET status='queued', error='' WHERE id=?", id)
+	go func() { a.queue <- id }()
+}
+
+func (a *App) worker() {
+	for id := range a.queue {
+		v, err := a.video(id)
+		if err != nil {
+			continue
+		}
+		a.db.Exec("UPDATE videos SET status='processing' WHERE id=?", id)
+		if err := a.convert(v); err != nil {
+			log.Printf("konversi %s gagal: %v", v.Path, err)
+			a.db.Exec("UPDATE videos SET status='error', error='Konversi gagal, cek log server' WHERE id=?", id)
+			continue
+		}
+		res, _ := a.db.Exec("UPDATE videos SET status='ready' WHERE id=?", id)
+		if n, _ := res.RowsAffected(); n == 0 {
+			os.Remove(filepath.Join(a.data, "converted", id+".mp4"))
+		}
+	}
+}
+
+func ffmpeg(args ...string) error {
+	out, err := exec.Command("ffmpeg", append([]string{"-hide_banner", "-loglevel", "error", "-nostdin", "-y"}, args...)...).CombinedOutput()
+	if err != nil {
+		return errors.New(strings.TrimSpace(string(out)) + " " + err.Error())
+	}
+	return nil
+}
+
+func (a *App) convert(v Video) error {
+	src, err := a.inside(v.Path)
+	if err != nil {
+		return err
+	}
+	final := filepath.Join(a.data, "converted", v.ID+".mp4")
+	temp := final + ".part"
+	defer os.Remove(temp)
+	audio := []string{"-c:a", "aac", "-b:a", "160k", "-ac", "2"}
+	if v.acodec == "aac" {
+		audio = []string{"-c:a", "copy"}
+	}
+	run := func(pre, video []string) error {
+		args := append(pre, "-protocol_whitelist", "file", "-i", src, "-map", "0:V:0", "-map", "0:a:0?")
+		args = append(args, video...)
+		args = append(args, audio...)
+		return ffmpeg(append(args, "-sn", "-dn", "-movflags", "+faststart", "-f", "mp4", temp)...)
+	}
+	software := []string{"-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p"}
+	switch {
+	case v.vcodec == "h264" && v.pixfmt == "yuv420p":
+		err = run(nil, []string{"-c:v", "copy"})
+	case a.hwaccel == "vaapi":
+		err = run([]string{"-vaapi_device", "/dev/dri/renderD128"}, []string{"-vf", "format=nv12,hwupload", "-c:v", "h264_vaapi", "-qp", "22"})
+		if err != nil {
+			log.Printf("VAAPI gagal, pakai CPU: %v", err)
+			err = run(nil, software)
+		}
+	default:
+		err = run(nil, software)
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(temp, final)
+}
+
+func (a *App) coverPath(id, kind string) string {
+	return filepath.Join(a.data, "covers", id+"-"+kind+".webp")
+}
+
+func crop(w, h int) string {
+	return "scale=" + strconv.Itoa(w) + ":" + strconv.Itoa(h) + ":force_original_aspect_ratio=increase,crop=" + strconv.Itoa(w) + ":" + strconv.Itoa(h)
+}
+
+func seconds(v float64) string { return strconv.FormatFloat(v, 'f', 2, 64) }
+
+func (a *App) frameCovers(id, src string, at float64) error {
+	for kind, size := range map[string][2]int{"poster": {600, 900}, "backdrop": {1280, 720}} {
+		if err := ffmpeg("-ss", seconds(at), "-protocol_whitelist", "file", "-i", src, "-frames:v", "1", "-vf", crop(size[0], size[1]), "-c:v", "libwebp", "-quality", "82", a.coverPath(id, kind)); err != nil {
+			return err
+		}
+	}
+	return nil
+}

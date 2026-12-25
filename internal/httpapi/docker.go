@@ -222,6 +222,13 @@ func (m *module) docker(w http.ResponseWriter, r *http.Request) {
 				a.Setup = spec.Setup
 				a.NativeBinary = nativeBinary(m, a.ID) != "" && (a.ID != "qucloud" || qucloudWebDir(nativeBinary(m, a.ID)) != "")
 				a.Ready = ready && (a.NativeBinary || a.ID == "qucloud")
+			} else if a.ID == layarID {
+				a.Port = 8080
+				a.Note = layarNote
+				a.Images = []string{layarImage}
+				a.Locked = true
+				a.Setup = []string{"familyPassword", "adminPassword", "mediaFolder"}
+				a.Ready = hasSocket && ready
 			} else {
 				_, ok := m.recipe(a.ID)
 				t := templates[a.ID]
@@ -499,7 +506,19 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	pins, locked := m.locks(id)
-	if in.InitialPassword != "" && (!locked || id != "paperlessngx" || !installPassword.MatchString(in.InitialPassword) || strings.Contains(in.InitialPassword, "$")) {
+	if id != layarID && (in.AdminPassword != "" || in.MediaFolder != "") {
+		fail(w, 422, "Periksa formulir pemasangan.")
+		return
+	}
+	if id == layarID {
+		media, valid := in.layarValid(m)
+		if !valid {
+			fail(w, 422, "Isi kata sandi keluarga dan admin yang berbeda (minimal 8 karakter) dan folder media yang ada di HOME, contoh Files.")
+			return
+		}
+		x, ok, allowed = in.layarExpand(media), true, true
+	}
+	if in.InitialPassword != "" && id != layarID && (!locked || id != "paperlessngx" || !installPassword.MatchString(in.InitialPassword) || strings.Contains(in.InitialPassword, "$")) {
 		fail(w, 422, "Kata sandi awal Paperless-ngx harus berisi 12–128 karakter ASCII tanpa spasi atau tanda dolar.")
 		return
 	}
@@ -601,6 +620,12 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, "Persiapan gagal.")
 		return
 	}
+	if id == layarID && !extractLayarSource(dir) {
+		retry := m.discardStage(m.staged(dir, digest(dir+"/compose.yaml"), spec))
+		atomicWrite(file, obj{"state": "failed", "app": id, "retry": retry})
+		fail(w, 500, "Source Layar Rumah gagal disiapkan.")
+		return
+	}
 	if !prepareData(dir, spec) || !grantedData(id, locked, dir) {
 		retry := m.discardStage(m.staged(dir, digest(dir+"/compose.yaml"), spec))
 		atomicWrite(file, obj{"state": "failed", "app": id, "retry": retry})
@@ -617,7 +642,7 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	duration := 15 * time.Minute
-	if id == "paperlessngx" || id == "homeassistant" {
+	if id == "paperlessngx" || id == "homeassistant" || id == layarID {
 		duration = 32 * time.Minute
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), duration)
@@ -630,7 +655,17 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 	}
 	go func() {
 		defer cancel()
-		checked := manifest != "" && m.ready() && progress("Memeriksa konfigurasi", "running", true, false) && compose(ctx, dir, id, "config", "-q") == nil && ctx.Err() == nil && progress("Mengunduh image", "running", true, false) && pullCompose(ctx, dir, id, locked) == nil
+		fetchPhase := "Mengunduh image"
+		if id == layarID {
+			fetchPhase = "Membangun image lokal"
+		}
+		fetch := func() bool {
+			if id == layarID {
+				return compose(ctx, dir, id, "build") == nil
+			}
+			return pullCompose(ctx, dir, id, locked) == nil
+		}
+		checked := manifest != "" && m.ready() && progress("Memeriksa konfigurasi", "running", true, false) && compose(ctx, dir, id, "config", "-q") == nil && ctx.Err() == nil && progress(fetchPhase, "running", true, false) && fetch()
 		m.lock.Lock()
 		delete(m.cancel, job)
 		launch := checked && ctx.Err() == nil && m.sameStage(stage)
@@ -639,6 +674,9 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		}
 		m.lock.Unlock()
 		problem := "Pemasangan gagal. Periksa konfigurasi dan akses registry."
+		if id == layarID {
+			problem = "Pemasangan gagal. Periksa konfigurasi dan akses internet untuk membangun image lokal."
+		}
 		if launch {
 			problem = "Layanan belum siap. Periksa log dan volume sebelum memasang ulang."
 		}
