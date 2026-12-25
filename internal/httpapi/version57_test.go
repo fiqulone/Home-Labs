@@ -11,7 +11,7 @@ import (
 )
 
 func TestVersionConsistency57(t *testing.T) {
-	if panelVersion != 130 || Version() != 130 {
+	if panelVersion != 131 || Version() != 131 {
 		t.Fatal("versi panel", panelVersion)
 	}
 	installer, e := os.ReadFile("../../tools/install.py")

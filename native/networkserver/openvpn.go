@@ -201,9 +201,9 @@ const table = "51999"
 
 func unpin() {
 	for _, family := range []string{"-4", "-6"} {
-		for exec.Command("ip", family, "rule", "del", "table", table).Run() == nil {
+		for _, e := execPriv("", "ip", family, "rule", "del", "table", table); e == nil; _, e = execPriv("", "ip", family, "rule", "del", "table", table) {
 		}
-		exec.Command("ip", family, "route", "flush", "table", table).Run()
+		execPriv("", "ip", family, "route", "flush", "table", table)
 	}
 }
 
@@ -218,8 +218,8 @@ func pin() {
 		if gateway != "" {
 			route = append(route, "via", gateway, "onlink")
 		}
-		if exec.Command("ip", route...).Run() == nil {
-			exec.Command("ip", family, "rule", "add", "from", source, "table", table, "priority", "100").Run()
+		if _, e := execPriv("", append([]string{"ip"}, route...)...); e == nil {
+			execPriv("", "ip", family, "rule", "add", "from", source, "table", table, "priority", "100")
 		}
 	}
 }

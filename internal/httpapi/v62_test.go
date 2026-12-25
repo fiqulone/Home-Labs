@@ -165,7 +165,7 @@ func TestCatalogRecount62(t *testing.T) {
 	if json.Unmarshal(call("/_core/apps/qucloud", 200), &detail) != nil || !detail.Native || detail.Port != 8080 || !slices.Contains(detail.Setup, "adminEmail") || len(detail.Images) != 0 {
 		t.Fatal("detail native", detail)
 	}
-	if json.Unmarshal(call("/_core/apps/jellyfin", 200), &detail) != nil || detail.Native || detail.Ready || detail.Locked || !slices.IsSorted(detail.Images) || len(detail.Images) == 0 {
+	if json.Unmarshal(call("/_core/apps/jellyfin", 200), &detail) != nil || detail.Native || detail.Ready || !detail.Locked || !slices.IsSorted(detail.Images) || len(detail.Images) == 0 {
 		t.Fatal("detail resep", detail)
 	}
 	call("/_core/apps/tidak-ada", 404)

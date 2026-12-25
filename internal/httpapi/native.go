@@ -308,6 +308,37 @@ func (in installRequest) nativeValid(id string) bool {
 	return strings.TrimSpace(in.AdminName) != "" && len([]rune(in.AdminName)) <= 80 && emailPattern.MatchString(in.AdminEmail) && len([]rune(in.InitialPassword)) >= 15 && len(in.InitialPassword) <= 128
 }
 
+var vpnToolsRunner = func(ctx context.Context, args ...string) ([]byte, error) {
+	return panelPrivRunner(ctx, args...)
+}
+
+func ensureVPNTools() string {
+	missing := []string{}
+	for tool, pkg := range map[string]string{"wg-quick": "wireguard-tools", "openvpn": "openvpn"} {
+		if _, e := exec.LookPath(tool); e != nil {
+			missing = append(missing, pkg)
+		}
+	}
+	if len(missing) == 0 {
+		return "wireguard-tools dan openvpn sudah terpasang"
+	}
+	if _, e := exec.LookPath("apt-get"); e != nil {
+		return "Paket " + strings.Join(missing, " dan ") + " belum terpasang dan apt-get tidak ditemukan. Pasang manual lalu ulangi."
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	out, e := vpnToolsRunner(ctx, append([]string{"apt-get", "install", "-y", "-qq"}, missing...)...)
+	if e != nil {
+		vpnToolsRunner(ctx, "apt-get", "update", "-qq")
+		out, e = vpnToolsRunner(ctx, append([]string{"apt-get", "install", "-y", "-qq"}, missing...)...)
+	}
+	if e != nil {
+		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+		return "Gagal memasang " + strings.Join(missing, " dan ") + ": " + lines[len(lines)-1]
+	}
+	return "Paket " + strings.Join(missing, " dan ") + " terpasang otomatis"
+}
+
 func (m *module) deployNative(w http.ResponseWriter, r *http.Request, in installRequest) {
 	id := in.AppID
 	spec := nativeApps[id]
@@ -661,6 +692,9 @@ func (m *module) installNative(job string, in installRequest, binary, dir string
 			return
 		}
 		binary = fetched
+	}
+	if id == "networkserver" || id == "vpnmanager" {
+		ensureVPNTools()
 	}
 	storagePath := in.qucloudStoragePath(dir)
 	for _, p := range []string{dir, dir + "/data", dir + "/storage", dir + "/config"} {

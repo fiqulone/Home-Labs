@@ -887,6 +887,12 @@ body:has(#launch:not([style*="display: none"])) {
   font-size: 15px;
   font-weight: 650;
 }
+#launch.catalog .entry .installBadge {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
 #launch.catalog .entry .badge {
   min-width: 104px;
   text-align: center;

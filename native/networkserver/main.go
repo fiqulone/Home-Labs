@@ -75,21 +75,45 @@ func hasLink(name string) bool {
 	return err == nil
 }
 
+func commandError(name string, out []byte, err error) error {
+	lines := []string{}
+	for _, line := range strings.Split(string(out), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, quoted.ReplaceAllString(line, "(disembunyikan)"))
+		}
+	}
+	detail := ""
+	if len(lines) > 0 {
+		detail = lines[len(lines)-1]
+	}
+	if detail == "" && err != nil {
+		detail = err.Error()
+		if errors.Is(err, exec.ErrNotFound) {
+			detail = name + " belum terpasang di server. Update Home Labs lalu pasang ulang Network Server, atau pasang paket wireguard-tools dan openvpn."
+		}
+	}
+	for _, cause := range causes {
+		if strings.Contains(detail, cause.match) {
+			detail += " " + cause.hint
+			break
+		}
+	}
+	return errors.New(name + " gagal: " + detail)
+}
+
 func run(name string, args ...string) error {
-	out, err := exec.Command(name, args...).CombinedOutput()
+	out, err := execPriv("", append([]string{name}, args...)...)
 	if err != nil {
-		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-		return errors.New(name + " gagal: " + lines[len(lines)-1])
+		return commandError(name, out, err)
 	}
 	return nil
 }
 
 func (s *server) wgQuick(action, name string) error {
-	out, err := exec.Command("wg-quick", action, s.conf(name)).CombinedOutput()
+	out, err := execPriv("", "wg-quick", action, s.conf(name))
 	s.event(name, string(out))
 	if err != nil {
-		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-		return errors.New("wg-quick gagal: " + quoted.ReplaceAllString(lines[len(lines)-1], "(disembunyikan)"))
+		return commandError("wg-quick", out, err)
 	}
 	return nil
 }

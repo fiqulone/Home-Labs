@@ -69,7 +69,7 @@ func (m *module) locks(id string) (pinSet, bool) {
 		return pins, false
 	}
 	file := m.dir + "/recipes/" + id + ".lock"
-	if _, err := os.Lstat(file); os.IsNotExist(err) && os.Getenv("HL_CATALOG") == "1" {
+	if _, err := os.Lstat(file); os.IsNotExist(err) && os.Getenv("HL_CATALOG") != "0" {
 		pins = pinSet{Arch: runtime.GOARCH, Images: map[string]string{}}
 		for _, s := range t.Services {
 			pins.Images[s.Image] = s.Image[:strings.LastIndex(s.Image, ":")] + "@" + availablePins[s.Image][runtime.GOARCH]

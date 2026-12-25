@@ -54,6 +54,7 @@ type app struct {
 	Native       bool     `json:"native"`
 	NativeBinary bool     `json:"nativeBinary"`
 	Setup        []string `json:"setup,omitempty"`
+	Blocked      string   `json:"blocked,omitempty"`
 }
 
 var pinned = regexp.MustCompile("^[a-z0-9][a-z0-9._/-]*@sha256:[a-f0-9]{64}$")
@@ -243,6 +244,18 @@ func (m *module) docker(w http.ResponseWriter, r *http.Request) {
 				a.Ready = (locked || ok && a.Category != "Database") && hasSocket && ready
 			}
 			a.Installed = regular(m.dir + "/installed-" + a.ID)
+			if !a.Ready && !a.Installed {
+				switch {
+				case !ready:
+					a.Blocked = "Volume HOME belum aktif. Selesaikan pendaftaran HOME di Pengaturan, lalu buka katalog lagi."
+				case a.Native && !a.NativeBinary && a.ID != "qucloud":
+					a.Blocked = "Biner native belum tersedia di server. Update Home Labs dari rilis resmi, lalu ulangi."
+				case !a.Native && !hasSocket:
+					a.Blocked = "Docker belum terdeteksi panel. Pastikan Docker Engine berjalan (systemctl status docker), lalu muat ulang katalog."
+				default:
+					a.Blocked = "Resep aplikasi ini belum terverifikasi untuk arsitektur server ini."
+				}
+			}
 			return a
 		}
 		if id != "" {

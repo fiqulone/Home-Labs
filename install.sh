@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-RELEASE_VERSION=1.1.19
+RELEASE_VERSION=1.1.20
 HL_VERSION="${HL_VERSION:-$RELEASE_VERSION}"
 HL_VERSION="${HL_VERSION#v}"
 HL_PORT="${HL_PORT:-8787}"
@@ -62,7 +62,7 @@ pasang_dependensi() {
       if apt-cache show "$kandidat" >/dev/null 2>&1; then kompos="$kandidat"; break; fi
     done
   fi
-  local paket=(util-linux iproute2 curl ca-certificates smartmontools unzip)
+  local paket=(util-linux iproute2 curl ca-certificates smartmontools unzip wireguard-tools openvpn)
   if [ "$HL_NO_DOCKER" != "1" ]; then
     paket+=(docker.io)
     if [ -n "$kompos" ]; then paket+=("$kompos"); fi
@@ -353,7 +353,8 @@ else
   if [ "$DOCKER_SIAP" = "1" ]; then
     DOCKER_WANTS="Wants=docker.service"
     DOCKER_ENV="Environment=HL_DOCKER_SOCKET=${HL_DOCKER_SOCKET:-/run/docker.sock}
-Environment=HL_CONTAINER_SHELL=1"
+Environment=HL_CONTAINER_SHELL=1
+Environment=HL_CATALOG=1"
   fi
   cat > "$HL_UNIT_DIR/homelabs.service" <<EOF
 [Unit]

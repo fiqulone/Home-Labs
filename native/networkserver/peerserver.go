@@ -487,8 +487,7 @@ func (s *server) serverUpLocked(st *wgServerState) error {
 		out, err := execPriv("", "wg-quick", "up", s.serverConf(st))
 		s.event(st.Name, string(out))
 		if err != nil {
-			lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-			return errors.New("wg-quick gagal: " + quoted.ReplaceAllString(lines[len(lines)-1], "(disembunyikan)"))
+			return commandError("wg-quick", out, err)
 		}
 	}
 	os.WriteFile(filepath.Join(s.serverDir(), "active"), []byte(st.Name), 0600)
@@ -507,8 +506,7 @@ func (s *server) serverDownLocked(st *wgServerState) error {
 		out, err := execPriv("", "wg-quick", "down", s.serverConf(st))
 		s.event(st.Name, string(out))
 		if err != nil {
-			lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-			return errors.New("wg-quick gagal: " + quoted.ReplaceAllString(lines[len(lines)-1], "(disembunyikan)"))
+			return commandError("wg-quick", out, err)
 		}
 	}
 	os.Remove(filepath.Join(s.serverDir(), "active"))

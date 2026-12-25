@@ -147,6 +147,7 @@ type Row = {
   installed?: boolean;
   native?: boolean;
   nativeBinary?: boolean;
+  blocked?: string;
   bytes?: number;
   at?: number;
   image?: string;
@@ -1781,7 +1782,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v130 · Linux</p>
+                <p>Home Labs v131 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -2045,13 +2046,7 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                     Tinjau pemasangan
                   </button></template
                 >
-                <p v-else>
-                  {{
-                    selected.native
-                      ? "Biner native belum tersedia di server atau volume HOME belum aktif."
-                      : "Pemasangan memerlukan resep terverifikasi, Docker dan volume HOME aktif."
-                  }}
-                </p></template
+                <p v-else>{{ selected.blocked || "Pemasangan belum bisa dimulai di server ini." }}</p></template
               >
               <template v-if="page === 'container'"
                 ><p>{{ selected.image }}</p>
@@ -2351,16 +2346,16 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                     ><small v-if="x.state">{{ x.image }}</small></span
                   >
                   <span v-if="page === 'aplikasi' && x.installed" @click.stop><VisitProject :project="x.id" /></span>
+                  <button
+                    v-if="page === 'aplikasi' && !x.installed"
+                    type="button"
+                    class="badge installBadge"
+                    @click.stop="select(x)"
+                  >＋ Pasang</button>
                   <span
-                    v-if="page === 'aplikasi'"
-                    :class="['badge', { ok: x.installed }]"
-                    >{{
-                      x.installed
-                        ? "✓ Terpasang"
-                        : x.ready
-                          ? "＋ Pasang"
-                          : "Detail"
-                    }}</span><span
+                    v-else-if="page === 'aplikasi'"
+                    class="badge ok"
+                    >✓ Terpasang</span><span
                     v-else-if="page === 'backup'"
                     aria-label="Detail"
                     >•••</span
