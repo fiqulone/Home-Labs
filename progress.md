@@ -96,6 +96,7 @@ Pertahankan satu penanda utama di atas. Ganti isinya sesuai keadaan aktual, lalu
 
 ## Riwayat
 
+- v111 lanjutan · 25 Desember 2026 · Persiapan GitHub: repo git lokal commit 62bf02c + tag v111, remote origin fiqulone/Home-Labs, tools/release.sh membuat zip amd64/arm64 + SHA256SUMS (teruji lewat HL_PACKAGE dan unduhan HL_RELEASE_BASE via stdin), workflow release.yml pada tag v*, default HL_RELEASE_BASE di install.sh menunjuk release repo. Push menunggu login gh pemilik (interaktif browser); sesudah push tag, workflow membuat rilis.
 - v111 lanjutan · 25 Desember 2026 · Mount permanen drive data mesin sesi: entri fstab UUID sdb1 ke jalur yang sama /media/kangqull/DATA (nofail, uid/gid 1000), unit generator fstab aktif, registrasi volume data tetap sah tanpa daftar ulang (panel: data Tersedia 500105736192 byte). Dibuktikan dengan reboot nyata 25 Des 2026 16:04: pencatat boot sementara menulis DATA terpasang pada uptime 17 detik, homelabs+docker active, panel 303; sesudahnya volume home dan data keduanya Tersedia, pencatat dilepas.
 - v111 lanjutan · 25 Desember 2026 · Files browse volume terdaftar (browse=1): daftar/pratinjau/unduh akar HOME dan drive terdaftar, POST upload/copy/move dengan folder privat terkunci dan anti-timpa, UI tombol Unggah/Tempel dan aksi Salin/Pindah per baris; kontrak API 121 rute. Drive DATA (/media/kangqull/DATA) didaftarkan sebagai volume data di mesin sesi. Lalu lintas lama Files tetap baca-saja.
 - v111 lanjutan · 25 Desember 2026 · Daya CPU RAPL di dashboard (vital Suhu CPU: watt + estimasi Rp/hari tarif R-1 1300/2200 VA Q4 2026, label paket CPU saja), SMART dari smartmontools pada kartu Drive (sda Sehat 48°C, sdb USB via sat Sehat 35°C di mesin sesi; probe latar cache 5 menit agar probing USB lambat tidak menahan storage), ikon Files per ekstensi (pdf/gambar/video/audio/teks/arsip). Files tetap baca-saja /HOME/Files; akses root penuh dan upload/copy/pindah tidak ditambahkan.
@@ -231,6 +232,6 @@ Pertahankan satu penanda utama di atas. Ganti isinya sesuai keadaan aktual, lalu
 
 ## Sidik pemeriksaan
 
-Proyek `f0f82d77fc765b82a4a96b4e87610d8e920db01d0e3a06935c182c026716e534`
+Proyek `17b0e62ba6278a1d94ce2a9c1899f9b6277b631a0b7a689db0b79515d27eb213`
 
-Catatan `403967f4c7f33433cccf731d939c7a13a25af058e27a079941f9b8b2d7641965`
+Catatan `c6f20f6050711658c47f9e6cdd92e2370354556287055720d72edc67806edadd`
