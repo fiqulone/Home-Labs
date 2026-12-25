@@ -271,6 +271,7 @@ export default function Family() {
         <Player
           key={playing.id}
           video={playing}
+          videos={videos}
           profile={profile.id}
           next={nextOf(playing)}
           onPlay={setPlaying}

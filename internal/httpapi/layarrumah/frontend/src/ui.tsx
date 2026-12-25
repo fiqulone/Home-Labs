@@ -21,6 +21,12 @@ const paths: Record<string, ReactNode> = {
   users: <><circle cx="9" cy="8" r="4" /><path d="M2 21c0-8 14-8 14 0M17 4a4 4 0 010 8M22 20c0-3-2-5-4-6" /></>,
   gear: <><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2.5" /><circle cx="8" cy="17" r="2.5" /></>,
   folder: <path d="M3 6h6l2 3h10v10H3z" />,
+  chev: <path d="M15 5l-7 7 7 7" />,
+  rw: <path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z" fill="currentColor" />,
+  fw: <path d="M3 6l8 6-8 6zM13 6l8 6-8 6z" fill="currentColor" />,
+  restart: <path d="M5 5v14M20 5L9 12l11 7z" fill="currentColor" />,
+  exitfull: <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" />,
+  lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
   logout: <><path d="M10 5H6a2 2 0 00-2 2v10a2 2 0 002 2h4" /><path d="M14 8l4 4-4 4M18 12H9" /></>
 }
 
