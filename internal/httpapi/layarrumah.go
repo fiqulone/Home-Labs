@@ -93,7 +93,7 @@ func (in *installRequest) layarExpand(media string) recipe {
 			{"type": "bind", "source": media, "target": "/media", "read_only": true, "bind": obj{"create_host_path": false}},
 		},
 		"ports":       []string{fmt.Sprintf("127.0.0.1:%d:8080/tcp", in.Port)},
-		"healthcheck": obj{"test": []string{"CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"}, "interval": "5s", "timeout": "4s", "start_period": "20s", "retries": 24},
+		"healthcheck": obj{"test": []string{"CMD", "/bin/bash", "-ec", `exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET / HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; read -r proto status rest <&3; test "$$status" = 200`}, "interval": "5s", "timeout": "4s", "start_period": "20s", "retries": 24},
 	}
 	if info, e := os.Stat(layarDRI); e == nil && info.Mode()&os.ModeDevice != 0 {
 		env["HWACCEL"] = "vaapi"

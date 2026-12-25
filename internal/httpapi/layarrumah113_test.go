@@ -48,6 +48,10 @@ func TestLayarRumah113(t *testing.T) {
 		t.Fatal("recipe", x, in.bindings)
 	}
 	row := in.services["app"].(obj)
+	probe := row["healthcheck"].(obj)["test"].([]string)
+	if len(probe) != 4 || probe[0] != "CMD" || probe[1] != "/bin/bash" || probe[2] != "-ec" || !strings.Contains(probe[3], `test "$$status" = 200`) {
+		t.Fatal(probe)
+	}
 	env := row["environment"].(map[string]string)
 	if env["APP_PASSWORD"] != "keluarga$$123" || env["ADMIN_PASSWORD"] != "admin-rahasia-1" || env["APP_USER"] != "keluarga" || env["COOKIE_SECURE"] != "false" || env["HWACCEL"] != "" {
 		t.Fatal("env", env)
