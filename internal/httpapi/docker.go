@@ -42,17 +42,18 @@ type recipe struct {
 	Data  string
 }
 type app struct {
-	Note      string   `json:"note"`
-	Images    []string `json:"images"`
-	Port      int      `json:"port"`
-	Locked    bool     `json:"locked"`
-	ID        string   `json:"id"`
-	Name      string   `json:"name"`
-	Category  string   `json:"category"`
-	Ready     bool     `json:"ready"`
-	Installed bool     `json:"installed"`
-	Native    bool     `json:"native"`
-	Setup     []string `json:"setup,omitempty"`
+	Note         string   `json:"note"`
+	Images       []string `json:"images"`
+	Port         int      `json:"port"`
+	Locked       bool     `json:"locked"`
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Category     string   `json:"category"`
+	Ready        bool     `json:"ready"`
+	Installed    bool     `json:"installed"`
+	Native       bool     `json:"native"`
+	NativeBinary bool     `json:"nativeBinary"`
+	Setup        []string `json:"setup,omitempty"`
 }
 
 var pinned = regexp.MustCompile("^[a-z0-9][a-z0-9._/-]*@sha256:[a-f0-9]{64}$")
@@ -219,7 +220,8 @@ func (m *module) docker(w http.ResponseWriter, r *http.Request) {
 				a.Port = spec.Port
 				a.Note = spec.Note
 				a.Setup = spec.Setup
-				a.Ready = ready && nativeBinary(m, a.ID) != ""
+				a.NativeBinary = nativeBinary(m, a.ID) != "" && (a.ID != "qucloud" || qucloudWebDir(nativeBinary(m, a.ID)) != "")
+				a.Ready = ready && (a.NativeBinary || a.ID == "qucloud")
 			} else {
 				_, ok := m.recipe(a.ID)
 				t := templates[a.ID]

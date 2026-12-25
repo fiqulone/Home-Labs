@@ -4,8 +4,8 @@
 
 | Penanda | Posisi terakhir |
 |---|---|
-| Tahap | Rilis GitHub v1.1.0 · build internal 111 · 25 Desember 2026 |
-| Status | [TASKS.md](TASKS.md), [UJI-v111](docs/UJI-v111.md), [NATIVE](docs/NATIVE.md). |
+| Tahap | Rilis GitHub v1.1.1 · build internal 112 · 25 Desember 2026 |
+| Status | [TASKS.md](TASKS.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
 | Terakhir selesai | install.sh membuat `/HOME/Files`, mendaftarkan HOME sekali (verifikasi penanda lama, sebagian ditolak aman), menjalankan layanan dengan `-files`, memuat `drivetemp`; monitor menampilkan suhu drive hwmon drivetemp/NVMe; kartu Drive di Storage Manager yang partisinya terdaftar membuka Files. Installer dijalankan nyata di mesin sesi: HOME terdaftar, rerun idempoten, layanan aktif. Lanjutan: install.sh memasang dependensi apt (docker.io, Compose, util-linux, iproute2, curl, ca-certificates; HL_NO_DOCKER/HL_SKIP_DEPS untuk melewati), menjalankan docker, membuka port panel di ufw/firewalld aktif hanya ke alamat bind, menulis HL_DOCKER_SOCKET dan HL_CONTAINER_SHELL=1 pada unit; socket() kini juga menemukan /run/docker.sock sistem. Berikutnya: daya RAPL paket CPU (powerW) tampil di vital Suhu CPU beserta estimasi biaya harian tarif R-1 1300/2200 VA; SMART/kesehatan dan suhu drive dari smartctl (USB lewat sat) di tab Drive tanpa menu baru, probe latar dengan cache; ikon Files per jenis (pdf/gambar/video/audio/teks/arsip). Keputusan pemilik lokal: Files browse=1 menjelajahi akar volume terdaftar dengan salin/pindah/unggah (POST files/upload|copy|move, kontrak 121 rute), folder privat panel tetap dikunci; drive DATA mesin sesi didaftarkan sebagai volume data. |
 | Langkah berikutnya | Verifikasi login pemilik di panel produksi untuk kartu Storage, Files dan terminal container, bukti fisik/ARM64, suhu drive di perangkat sasaran, paket .qcmig produksi dengan passphrase pemilik, akun eksternal. Lihat sisa di UJI-v110. |
 | Berkas utama | install.sh, internal/monitor/{drives.go,linux.go,drives_temp_test.go,power_test.go}, internal/httpapi/{browse.go,browse_test.go,server.go,docker.go,recipes104_test.go,v61c_test.go,integration_test.go}, web/src/{controls.js,events.ts,components/Resources.vue,dashboard.css}, MULAI.md, internal/httpapi/{native.go,qucloudproxy.go,native109_test.go}, cmd/homelabs/main.go, native/vpnmanager/{guard.go,wg.go,ovpn.go,openvpn-server.conf.example}, native/networkserver/{external.go,main.go,index.html}, docs/NATIVE.md, docs/UJI-v109.md. |
@@ -234,6 +234,6 @@ Pertahankan satu penanda utama di atas. Ganti isinya sesuai keadaan aktual, lalu
 
 ## Sidik pemeriksaan
 
-Proyek `b627630ae6c7ea3d52982805dce2ed59d291836a5f506038357ebb7ddec0ffa8`
+Proyek `991781819900924565118cf5352a0ba913987e9747f886c29dafaa9014bce9e4`
 
-Catatan `f5881b87efeb99bf4758e914977d4af861e2679c123738ea9b65eae9b9bbe529`
+Catatan `454a897095255faf1cd6e9478779407ec2de866eb7d6c1b4e5d8f28505168a9d`

@@ -39,6 +39,11 @@ var nativeApps = map[string]nativeSpec{
 var emailPattern = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
 
 func nativeBinary(m *module, id string) string {
+	if id == "qucloud" {
+		if binary := qucloudBundleBinary(m); binary != "" {
+			return binary
+		}
+	}
 	spec := nativeApps[id]
 	if p := os.Getenv(spec.Env); filepath.IsAbs(p) && regular(p) {
 		return p
@@ -201,12 +206,14 @@ func (m *module) deployNative(w http.ResponseWriter, r *http.Request, in install
 		return
 	}
 	binary := nativeBinary(m, id)
-	if binary == "" {
+	if id == "qucloud" && (binary == "" || qucloudWebDir(binary) == "") {
+		if !githubTokenPattern.MatchString(in.GithubToken) {
+			fail(w, 422, "Isi token GitHub yang punya akses repo Qucloud. Panel mengunduh rilis resmi Qucloud otomatis saat pemasangan, token yang sama dipakai untuk auto update.")
+			return
+		}
+		binary = "unduh-otomatis"
+	} else if binary == "" {
 		fail(w, 503, "Biner native belum tersedia di server. Pasang biner resmi lalu ulangi.")
-		return
-	}
-	if id == "qucloud" && qucloudWebDir(binary) == "" {
-		fail(w, 503, "Bundle web Qucloud tidak ditemukan di samping biner (web/index.html). Pasang bundel resmi lengkap lalu ulangi.")
 		return
 	}
 	dir := m.appDir(id)
@@ -230,6 +237,9 @@ func (m *module) deployNative(w http.ResponseWriter, r *http.Request, in install
 		key := rand.Text()
 		m.plans[key] = plan{token(r), source, time.Now().Add(2 * time.Minute)}
 		setup := []string{"Storage: lokal (" + dir + "/data)"}
+		if binary == "unduh-otomatis" {
+			setup = append(setup, "Rilis resmi Qucloud diunduh otomatis dari GitHub dengan token yang diisi, checksum diverifikasi")
+		}
 		if id == "qucloud" {
 			origin, secure := in.qucloudOrigin()
 			access := "Akses HTTP lokal: " + origin
@@ -499,6 +509,14 @@ func (m *module) installNative(job string, in installRequest, binary, dir string
 			state, completed = "ready", 3
 		}
 		atomicWrite(file, obj{"kind": "deployment", "state": state, "app": id, "phase": phase, "events": []obj{{"text": phase, "elapsed": 0}}, "completed": completed, "total": 3, "retry": !ok})
+	}
+	if id == "qucloud" && (binary == "unduh-otomatis" || qucloudWebDir(binary) == "") {
+		fetched, e := fetchQucloudBundle(context.Background(), m, in.GithubToken)
+		if e != nil {
+			done(false, "Rilis resmi Qucloud gagal diunduh dari GitHub. Periksa token GitHub dan jaringan server, lalu ulangi.")
+			return
+		}
+		binary = fetched
 	}
 	for _, p := range []string{dir, dir + "/data", dir + "/storage", dir + "/config"} {
 		if os.Mkdir(p, 0700) != nil {

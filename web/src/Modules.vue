@@ -145,6 +145,7 @@ type Row = {
   ready?: boolean;
   installed?: boolean;
   native?: boolean;
+  nativeBinary?: boolean;
   bytes?: number;
   at?: number;
   image?: string;
@@ -1066,7 +1067,7 @@ async function install() {
     if(githubToken.value){
       if(!/^[A-Za-z0-9_-]{20,512}$/.test(githubToken.value)) throw Error("Token GitHub tidak valid. Salin token utuh tanpa spasi.");
       Object.assign(body,{githubToken:githubToken.value});
-    }
+    } else if(!selected.value!.nativeBinary) throw Error("Isi token GitHub yang punya akses repo Qucloud. Panel mengunduh rilis resmi Qucloud otomatis saat pemasangan.");
     if(migrationFile.value.trim()&&migrationURL.value.trim()) throw Error("Pilih satu sumber paket .qcmig: link download atau jalur berkas di server.");
     if(migrationURL.value.trim()){
       let link:URL;
@@ -1738,7 +1739,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v111 · Linux</p>
+                <p>Home Labs v112 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -1967,7 +1968,7 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                   <template v-if="selected.id==='qucloud'">
                     <label>Akses<Choice label="Akses Qucloud" v-model="accessMode" :options="[{value:'http',label:'HTTP lokal (cuma port)'},{value:'https',label:'HTTPS (domain)'}]" /><small v-if="accessMode==='http'">Lokal langsung lewat port di atas, tanpa domain.</small><small v-else>Domain dipakai sebagai alamat HTTPS Qucloud; layanan tetap berjalan pada port lokal di atas.</small></label>
                     <label v-if="accessMode==='https'">Domain HTTPS<input class="field" v-model="domain" placeholder="cloud.example.org" autocomplete="off" maxlength="253" /></label>
-                    <label>Token GitHub auto update (opsional)<input class="field" v-model="githubToken" type="password" autocomplete="off" maxlength="512" /><small>Disimpan aman di server (izin 0600), tidak ditampilkan lagi.</small></label>
+                    <label>Token GitHub unduh rilis + auto update<input class="field" v-model="githubToken" type="password" autocomplete="off" maxlength="512" /><small>Wajib bila biner Qucloud belum ada di server: panel mengunduh rilis resmi Qucloud otomatis dan memverifikasi checksum. Disimpan aman di server (izin 0600), tidak ditampilkan lagi.</small></label>
                     <label>Nama admin<input class="field" v-model="adminName" autocomplete="name" maxlength="80" /></label>
                     <label>Email admin<input class="field" v-model="adminEmail" type="email" autocomplete="email" /></label>
                     <label>Kata sandi admin Qucloud<input class="field" v-model="initialPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" /><small>Minimal 15 karakter. Storage otomatis lokal.</small></label>
@@ -2298,11 +2299,9 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                     >{{
                       x.installed
                         ? "✓ Terpasang"
-                        : x.id === "qucloud"
-                          ? "Segera"
-                          : x.ready
-                            ? "＋ Pasang"
-                            : "Detail"
+                        : x.ready
+                          ? "＋ Pasang"
+                          : "Detail"
                     }}</span><span
                     v-else-if="page === 'backup'"
                     aria-label="Detail"

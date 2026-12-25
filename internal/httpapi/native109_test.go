@@ -106,7 +106,15 @@ func TestQucloudBundleMissing109(t *testing.T) {
 	r := httptest.NewRequest("POST", "/_core/deployments/validate", bytes.NewReader(b))
 	w := httptest.NewRecorder()
 	m.deploy(w, r)
-	if w.Code != 503 || !strings.Contains(w.Body.String(), "Bundle web Qucloud tidak ditemukan") {
+	if w.Code != 422 || !strings.Contains(w.Body.String(), "token GitHub") {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	in.GithubToken = "token-uji-panjang-112-abcdefghij"
+	b, _ = json.Marshal(in)
+	r = httptest.NewRequest("POST", "/_core/deployments/validate", bytes.NewReader(b))
+	w = httptest.NewRecorder()
+	m.deploy(w, r)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "diunduh otomatis") {
 		t.Fatal(w.Code, w.Body.String())
 	}
 }
