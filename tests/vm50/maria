@@ -1,0 +1,14 @@
+set -eu
+grep -qw cut=maria /proc/cmdline && grep -qw hlvm50 /proc/cmdline && test ! -e /mnt/maria || exit 2
+umask 077
+mkdir -p /run/mysqld
+mariadb-install-db --no-defaults --basedir=/usr --datadir=/mnt/maria --auth-root-authentication-method=normal --skip-name-resolve >/tmp/install 2>&1 || { tail -40 /tmp/install;exit 1; }
+mariadbd --no-defaults --user=root --basedir=/usr --datadir=/mnt/maria --socket=/run/mysql.sock --pid-file=/run/mysql.pid --skip-name-resolve --bind-address=127.0.0.1 --port=59434 --innodb-buffer-pool-size=64M >/tmp/mysql 2>&1 &
+pid=$!
+for i in $(seq 1 80);do if grep -q 'ready for connections' /tmp/mysql;then break;fi;sleep 1;done
+grep 'ready for connections' /tmp/mysql || { tail /tmp/mysql; exit 1; }
+export HL_LAB_SQL=$(cat /proc/sys/kernel/random/uuid)
+echo "create user 'tester'@'127.0.0.1' identified by '$HL_LAB_SQL';grant all on *.* to 'tester'@'127.0.0.1' with grant option" | mariadb --no-defaults -uroot --socket=/run/mysql.sock 2>/tmp/sqlerror
+HL_TEST_DUMP=1 HL_TEST_RESTORE=1 /check -test.v -test.run '^TestLab35SQL$/mariadb'
+kill -TERM "$pid"
+wait "$pid"

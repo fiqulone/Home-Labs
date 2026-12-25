@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Network Server</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/instrument-sans@5/index.css">
+<style>
+:root{--bg:#eef0f3;--card:#fff;--ink:#171b22;--mute:#5d6572;--line:#d8dce2;--soft:#f5f6f8;--on:#107a4c;--down:#2a78d6;--up:#eb6834;--bad:#b3362c;--warn:#fff4d6;--warnink:#6a4b00}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101318;--card:#181c23;--ink:#e8eaee;--mute:#9aa3b0;--line:#2c323d;--soft:#20252e;--on:#3fbf85;--down:#3987e5;--up:#d95926;--bad:#ff8a7e;--warn:#372d12;--warnink:#f1d582}}
+:root[data-theme=dark]{--bg:#101318;--card:#181c23;--ink:#e8eaee;--mute:#9aa3b0;--line:#2c323d;--soft:#20252e;--on:#3fbf85;--down:#3987e5;--up:#d95926;--bad:#ff8a7e;--warn:#372d12;--warnink:#f1d582}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 'Instrument Sans Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:4px;padding:8px 14px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+*{-webkit-tap-highlight-color:transparent}
+input{font-size:16px!important}
+.primary{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.wrap{max-width:1120px;margin:0 auto;padding:16px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:2px solid var(--ink);margin-bottom:14px}
+h1{font-size:19px;letter-spacing:-.01em}
+h2{font-size:20px;overflow-wrap:anywhere}
+h3{font-size:14px}
+.note{background:var(--warn);color:var(--warnink);border-radius:4px;padding:8px 12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:310px minmax(0,1fr);gap:12px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+.body{padding:14px}
+.row{display:flex;align-items:center;gap:8px;padding-right:12px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+.row.sel{background:var(--soft);border-left-color:var(--ink)}
+.pick{flex:1;min-width:0;text-align:left;border:0;border-radius:0;background:none;padding:10px 11px}
+.pick{display:flex;align-items:center;gap:10px}
+.pick div{min-width:0}
+.pick b,.pick span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick span{font-size:12px;color:var(--mute);font-weight:400}
+.sw{flex:none;width:44px;height:24px;border-radius:4px;padding:3px;background:var(--line);border:0}
+.sw i{display:block;width:16px;height:16px;border-radius:2px;background:#fff}
+.sw[aria-checked=true]{background:var(--on)}
+.sw[aria-checked=true] i{margin-left:auto}
+.sw:disabled{opacity:.5;cursor:wait}
+.drop{border:1px dashed var(--line);border-radius:4px;padding:14px;text-align:center;color:var(--mute);font-size:13px;margin:12px}
+.drop.over{border-color:var(--down);background:var(--soft)}
+.main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px}
+.head>div{flex:1}
+.head>div,.main>*,.grid>*{min-width:0}
+.state{font-weight:600;color:var(--mute);overflow-wrap:anywhere}
+.state.up{color:var(--on)}
+.state.err{color:var(--bad)}
+.traffic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.col{padding:14px;min-width:0}
+.col+.col{border-left:1px solid var(--line)}
+h4{font-size:13px;font-weight:600}
+.big{font-size:clamp(20px,6vw,30px);font-weight:700;letter-spacing:-.02em;margin:2px 0 8px;overflow-wrap:anywhere}
+.stat{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.stat span{color:var(--mute)}
+.stat b{font-weight:600;overflow-wrap:anywhere}
+.key{display:inline-block;width:9px;height:9px;margin-right:7px}
+.chart{position:relative}
+svg{display:block;width:100%;height:190px}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--card);border-radius:4px;padding:6px 10px;font-size:12px;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px}
+.sub{color:var(--mute);font-size:12px}
+dl{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:6px 20px;margin-bottom:14px}
+dt{color:var(--mute)}
+dd{overflow-wrap:anywhere}
+.danger{color:var(--bad)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.hint{background:var(--warn);color:var(--warnink);border-radius:4px;padding:8px 12px;margin-bottom:10px}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:10px;max-height:260px;overflow:auto;font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{text-align:center;padding:44px 20px;margin:0}
+.empty p{color:var(--mute);margin:8px 0 16px}
+.sk{height:110px;border-radius:6px;background:var(--card)}
+form{display:flex;flex-direction:column;gap:10px}
+.auth header,.auth .note{display:none}
+.login{width:100%;max-width:380px;margin:8vh auto 0;gap:0}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px;border-bottom:2px solid var(--ink)}
+.fields{display:flex;flex-direction:column;gap:8px;padding:20px}
+.fields label{font-weight:600}
+.field{display:flex;border:1px solid var(--line);border-radius:4px;background:var(--soft)}
+.field:focus-within{border-color:var(--ink)}
+.field input:focus-visible{outline:0}
+.field input{flex:1;min-width:0;border:0;background:none;outline:0;padding:11px 12px}
+.field button{border:0;border-left:1px solid var(--line);border-radius:0;background:none;font-size:13px}
+.err{color:var(--bad);font-weight:600;min-height:21px;font-size:13px}
+.fields .primary{padding:11px}
+.foot{border-top:1px solid var(--line);padding:12px 20px}
+form input{border:1px solid var(--line);border-radius:4px;padding:9px 11px;background:var(--soft)}
+.srv{margin-bottom:12px}
+.srvform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.srvform label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
+.srvform .check{flex-direction:row;align-items:center;font-weight:400}
+.peer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line)}
+dialog{margin:auto;width:min(360px,92vw);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:4px;width:max-content;max-width:92vw;z-index:5}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Network Server</h1>
+<div class="actions"><button class="primary" id="add">Impor konfigurasi</button><button id="out" hidden>Keluar</button></div>
+<input type="file" id="file" accept=".conf,.ovpn" multiple hidden>
+</header>
+<div class="note" id="demo" hidden>Mode demo: koneksi dan angka trafik hanya simulasi. VPN asli baru berjalan kalau halaman ini dipasang di VPS bersama server-nya.</div>
+<div id="app"><div class="sk"></div></div>
+</div>
+<dialog id="auth"><form method="dialog"><h3 id="authname"></h3><p class="sub" id="authhint"></p><input id="au" aria-label="Username" placeholder="Username" autocomplete="off"><input id="ap" type="password" aria-label="Password" placeholder="Password" autocomplete="off"><input id="ak" type="password" aria-label="Passphrase private key" placeholder="Passphrase private key" autocomplete="off"><button class="primary" value="ok">Simpan</button><button value="batal" formnovalidate>Batal</button></form></dialog>
+<input type="file" id="swap" hidden>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+const $=s=>document.querySelector(s)
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}}
+let demo=false,wgServer=null,confirmPeerDel=null,confirmServerDel=false,lastPeerConfig='',confirmExt=null,replacing=null,logText={hint:'',lines:[]},logFor='',logAt=0,touched=0,tunnels=[],selected=null,busy=false,locked=false,confirmDel=null,history={},last={},hover=null,shellKey=''
+
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4500)}
+
+function fmt(b){const u=b>=1073741824?['GB',1073741824]:['MB',1048576];return[(b/u[1]).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}),u[0]]}
+const txt=b=>fmt(b).join(' ')
+const speed=b=>b>=1048576?(b/1048576).toLocaleString('id-ID',{maximumFractionDigits:2})+' MB/s':Math.round(b/1024).toLocaleString('id-ID')+' KB/s'
+function dur(s){s=Math.max(0,Math.floor(s));return[s/3600,s/60%60,s%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':')}
+
+const label={wireguard:'WireGuard',openvpn:'OpenVPN'}
+
+function parse(name,proto,text){
+const base={name,proto,address:'-',state:'down',error:'',since:0,handshake:0,rx:0,tx:0,totalRx:0,totalTx:0}
+if(proto==='wireguard'){
+const out={};let sec=''
+for(const raw of text.split(/\r?\n/)){
+const l=raw.split('#')[0].trim()
+if(l.startsWith('[')){sec=l.toLowerCase();continue}
+const i=l.indexOf('=');if(i<0)continue
+out[sec+l.slice(0,i).trim().toLowerCase()]=l.slice(i+1).trim()
+}
+if(!out['[interface]privatekey']||!out['[peer]publickey'])throw new Error('File WireGuard tidak lengkap: PrivateKey atau PublicKey tidak ada.')
+return{...base,address:out['[interface]address']||'-',endpoint:out['[peer]endpoint']||'-',details:[['Allowed IPs',out['[peer]allowedips']||'-'],['Kunci publik peer',out['[peer]publickey']]]}
+}
+const get=k=>text.match(new RegExp('^[ \\t]*'+k+'[ \\t]+(.+)$','m'))?.[1].trim()
+const remote=get('remote')
+if(!remote)throw new Error('File OpenVPN tidak lengkap: baris remote tidak ada.')
+const[host,port]=remote.split(/\s+/)
+return{...base,endpoint:host+':'+(port||get('port')||'1194'),details:[['Transport',get('proto')||'udp'],['Cipher',get('data-ciphers')||get('cipher')||'Otomatis']]}
+}
+
+const demoStore={
+list:[],
+load(){try{this.list=JSON.parse(store.get('netserver-demo'))}catch{this.list=null}
+if(!Array.isArray(this.list))this.list=[
+{...parse('wg-singapura','wireguard','[Interface]\nPrivateKey=x\nAddress=10.66.66.2/32\n[Peer]\nPublicKey=CONTOHkunciPublik000000000000000000000000000=\nEndpoint=sg1.contoh.net:51820\nAllowedIPs=0.0.0.0/0')},
+{...parse('ovpn-jakarta','openvpn','remote id1.contoh.net 1194\nproto udp\ncipher AES-256-GCM')}]},
+save(){store.set('netserver-demo',JSON.stringify(this.list))},
+tick(){const now=Math.floor(Date.now()/1000);for(const t of this.list){if(t.state==='down')continue;if(now-t.since<2)continue;t.state='up';t.handshake=now;const r=Math.round((200+Math.random()*1800)*1024),s=Math.round((40+Math.random()*500)*1024);t.rx+=r;t.tx+=s;t.totalRx+=r;t.totalTx+=s}this.save()}
+}
+
+async function api(method,path,body){
+if(demo){
+if(path.endsWith('/credentials'))return{tunnels:demoStore.list}
+if(method==='PUT'){const name=path.split('/')[1],i=demoStore.list.findIndex(t=>t.name===name),old=demoStore.list[i];if(body.proto!==old.proto)throw new Error('Jenis file harus sama dengan server ini.');demoStore.list[i]={...parse(name,body.proto,body.config),totalRx:old.totalRx,totalTx:old.totalTx,state:old.state==='down'?'down':'connecting',since:old.state==='down'?0:Math.floor(Date.now()/1000)};demoStore.save();return{tunnels:demoStore.list}}
+if(method==='POST'&&path===''){const p=parse(body.name,body.proto,body.config);if(demoStore.list.some(t=>t.name===body.name))throw new Error('Nama '+body.name+' sudah dipakai.');demoStore.list.push(p)}
+else if(method==='POST'){const[,name,act]=path.split('/');for(const t of demoStore.list){const on=t.name===name&&act==='up';if(t.name===name||act==='up'){t.state=on?'connecting':'down';t.rx=0;t.tx=0;t.handshake=0;t.since=on?Math.floor(Date.now()/1000):0}}}
+else if(method==='DELETE')demoStore.list=demoStore.list.filter(t=>'/'+t.name!==path)
+demoStore.save();return{tunnels:demoStore.list}
+}
+return request(method,'api/tunnels'+path,body)
+}
+
+async function request(method,url,body){
+const r=await fetch(url,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','X-Netserver':'1'},body:body&&JSON.stringify(body)})
+const data=await r.json()
+if(!r.ok){const e=new Error(data.error||'Permintaan gagal.');e.auth=r.status===401;throw e}
+return data
+}
+
+function apply(data){
+tunnels=data.tunnels||[]
+const now=performance.now()
+for(const t of tunnels){
+const h=history[t.name]||=[],p=last[t.name]
+if(t.state!=='up'){h.length=0;delete last[t.name];continue}
+if(p){const dt=(now-p.at)/1000;if(dt<.5)continue;h.push({d:Math.max(0,t.rx-p.rx)/dt,u:Math.max(0,t.tx-p.tx)/dt});if(h.length>60)h.shift()}
+last[t.name]={at:now,rx:t.rx,tx:t.tx}
+}
+if(!tunnels.some(t=>t.name===selected))selected=(tunnels.find(t=>t.state!=='down')||tunnels[0])?.name??null
+render()
+}
+
+function login(){
+if(locked)return
+locked=true;shellKey='';tunnels=[];history={};last={};$('#out').hidden=true;$('#add').hidden=true
+$('.wrap').classList.add('auth')
+$('#app').innerHTML=`<form class="panel login" id="signin"><div class="brand"><h2>Network Server</h2></div><div class="fields"><label for="pw">Password</label><div class="field"><input type="password" id="pw" autocomplete="current-password" required ${demo?'value="demo-saja" readonly':''}><button type="button" id="eye" aria-pressed="false">Lihat</button></div><p class="err" id="err" role="alert"></p><button class="primary" id="go">Masuk</button></div><p class="sub foot">${demo?'Mode demo: password sudah terisi, tinggal tekan Masuk.':'Sesi berakhir setelah 30 menit tanpa aktivitas.'}</p></form>`
+$('#eye').onclick=e=>{const show=$('#pw').type==='password';$('#pw').type=show?'text':'password';e.currentTarget.textContent=show?'Tutup':'Lihat';e.currentTarget.setAttribute('aria-pressed',show)}
+$('#signin').onsubmit=async e=>{e.preventDefault();const go=$('#go');go.disabled=true;go.textContent='Memeriksa';$('#err').textContent=''
+try{if(!demo)await request('POST','api/login',{password:$('#pw').value});locked=false;shellKey='';$('.wrap').classList.remove('auth');$('#add').hidden=false;$('#out').hidden=false;render();refresh()}
+catch(x){go.disabled=false;go.textContent='Masuk';$('#err').textContent=x instanceof TypeError||x instanceof SyntaxError?'Server tidak merespons.':x.message;$('#pw').select()}}
+if(!demo)$('#pw').focus()
+}
+
+async function loadLog(){
+const t=tunnels.find(t=>t.name===selected);if(!t||t.external||locked)return
+if(demo){logFor=t.name;logText={hint:'',lines:['Mode demo: ini contoh log, bukan koneksi asli.',t.state==='down'?'Terputus':t.state==='up'?'Initialization Sequence Completed':'Menyambungkan']}}
+else{try{const d=await request('GET','api/tunnels/'+encodeURIComponent(t.name)+'/log');if(selected!==t.name)return;logFor=t.name;logText=d}catch(e){if(e.auth)login();return}}
+showLog()
+}
+
+function showLog(){
+const box=$('#log');if(!box)return
+const mine=logFor===selected,text=mine&&logText.lines.length?logText.lines.join('\n'):'Belum ada log. Sambungkan server untuk mulai mencatat.'
+$('#hint').hidden=!(mine&&logText.hint);$('#hint').textContent=mine?logText.hint:''
+if(box.textContent===text)return
+const bottom=box.scrollHeight-box.scrollTop-box.clientHeight<30
+box.textContent=text
+if(bottom)box.scrollTop=box.scrollHeight
+}
+
+async function loadServer(){
+if(demo)return
+wgServer=(await request('GET','api/server')).server
+}
+async function refresh(){
+if(busy||locked)return
+try{if(demo)demoStore.tick();const data=await api('GET','');await loadServer();apply(data);if(Date.now()-logAt>1800){logAt=Date.now();loadLog()}}
+catch(e){if(e.auth)login();else toast('Server tidak merespons, mencoba lagi.')}
+}
+
+function serverHTML(){
+if(demo)return ''
+if(!wgServer)return `<section class="panel srv"><div class="bar"><h3>Server WireGuard</h3><span class="sub">Peer dibuat dari sini</span></div><div class="body"><p class="sub" style="margin-bottom:10px">Buat server sekali, lalu tambah peer dan unduh config kliennya. Firewall UDP dibuka otomatis bila izin host cukup; statusnya tampil setelah server dinyalakan.</p><form class="srvform" id="srvcreate"><label>Interface<input name="name" value="wgs0" maxlength="15" required></label><label>Alamat server<input name="address" value="10.20.0.1/24" required></label><label>Port UDP<input name="port" type="number" min="1024" max="65535" value="51821" required></label><label>Endpoint publik<input name="endpoint" placeholder="vpn.contoh.id:51821" required></label><label>DNS klien (opsional)<input name="dns" placeholder="1.1.1.1"></label><label class="check"><input type="checkbox" name="nat"> NAT internet untuk peer (AllowedIPs 0.0.0.0/0)</label><button class="primary" ${busy?'disabled':''}>Buat server</button></form></div></section>`
+const v=wgServer,up=v.state==='up'
+const hs=p=>p.handshake?new Date(p.handshake*1000).toLocaleString('id-ID'):'belum handshake'
+return `<section class="panel srv"><div class="bar"><h3>Server WireGuard ${esc(v.name)}</h3><button class="sw" role="switch" aria-checked="${up}" aria-label="${up?'Matikan':'Nyalakan'} server ${esc(v.name)}" data-server-toggle ${busy?'disabled':''}><i></i></button></div><div class="body">
+<p class="state ${up?'up':''}">${up?'Server menyala':'Server mati'} · ${esc(v.address)} · UDP ${v.listenPort} · endpoint ${esc(v.endpoint)}</p>
+<dl style="margin-top:10px"><dt>Kunci publik server</dt><dd>${esc(v.publicKey)}</dd><dt>Firewall</dt><dd>${esc(v.firewall||'-')}</dd><dt>NAT internet</dt><dd>${v.nat?'Aktif':'Mati (peer hanya ke subnet server kecuali diatur host)'}</dd></dl>
+<h3 style="margin-bottom:4px">Peer (${v.peers.length})</h3>
+${v.peers.length?v.peers.map(p=>`<div class="peer"><div><b>${esc(p.name)}</b> <span class="sub">${esc(p.address)} · ${hs(p)} · turun ${txt(p.rx)} · naik ${txt(p.tx)}</span></div><div class="tools"><button data-peer-config="${esc(p.name)}">Unduh config</button><button class="danger" data-peer-del="${esc(p.name)}">${confirmPeerDel===p.name?'Ketuk lagi untuk menghapus':'Hapus peer'}</button></div></div>`).join(''):'<p class="sub">Belum ada peer.</p>'}
+<form class="srvform" id="peercreate" style="margin-top:12px"><label>Nama peer<input name="name" placeholder="hp-budi" maxlength="32" required></label><label>AllowedIPs klien (kosong = subnet server)<input name="allowed" placeholder="0.0.0.0/0"></label><button class="primary" ${busy?'disabled':''}>Tambah peer</button></form>
+${lastPeerConfig?`<p class="sub" style="margin-top:12px">Config peer terakhir dibuat. Simpan sekarang, file ini berisi private key peer.</p><pre>${esc(lastPeerConfig)}</pre>`:''}
+<div class="tools" style="margin-top:12px"><button class="danger" data-server-del>${confirmServerDel?'Ketuk lagi untuk menghapus server dan semua peer':'Hapus server'}</button></div>
+</div></section>`
+}
+async function serverAct(method,path,body){
+busy=true;render()
+try{const d=await request(method,'api/server'+path,body);busy=false;wgServer=d.server;if(d.config)lastPeerConfig=d.config;shellKey='';render();return true}
+catch(e){busy=false;if(e.auth)login();else{shellKey='';render();toast(e.message)}return false}
+}
+function shell(){
+const key=JSON.stringify([tunnels.map(t=>[t.name,t.proto,t.state!=='down',t.endpoint,t.details]),selected,busy,confirmDel,confirmExt,wgServer,confirmPeerDel,confirmServerDel,lastPeerConfig])
+if(key===shellKey)return
+shellKey=key
+const app=$('#app'),t=tunnels.find(t=>t.name===selected)
+if(!t){app.innerHTML=serverHTML()+'<div class="panel"><div class="drop empty" id="drop"><h3>Belum ada server</h3><p>Seret file .conf (WireGuard) atau .ovpn (OpenVPN) ke sini.</p><button class="primary" data-add>Impor konfigurasi</button></div></div>';return}
+const sw=x=>`<button class="sw" role="switch" aria-checked="${x.state!=='down'}" aria-label="${x.state!=='down'?'Putuskan':'Sambungkan'} ${esc(x.name)}" data-toggle="${esc(x.name)}" ${busy?'disabled':''}><i></i></button>`
+app.innerHTML=serverHTML()+`<div class="grid">
+<nav class="panel" aria-label="Daftar server"><div class="bar"><h3>Server</h3><span class="sub">${tunnels.length} konfigurasi</span></div>${tunnels.map(x=>`<div class="row ${x.name===selected?'sel':''}"><button class="pick" data-pick="${esc(x.name)}"><div><b>${esc(x.name)}</b><span>${label[x.proto]}, ${esc(x.endpoint)}</span></div></button>${sw(x)}</div>`).join('')}<div class="drop" id="drop">Seret .conf atau .ovpn ke sini</div></nav>
+<div class="main">
+<section class="panel head"><div><h2>${esc(t.name)}</h2><p class="state" id="state"></p></div>${sw(t)}</section>
+<section class="panel"><div class="bar"><h3>Data traffic</h3><span class="sub">Sesi ini</span></div><div class="traffic"><div class="col"><h4><span class="key" style="background:var(--down)"></span>Unduh</h4><p class="big" id="rx"></p><div class="stat"><span>Kecepatan</span><b id="rxs"></b></div><div class="stat"><span>Total</span><b id="rxa"></b></div></div><div class="col"><h4><span class="key" style="background:var(--up)"></span>Unggah</h4><p class="big" id="tx"></p><div class="stat"><span>Kecepatan</span><b id="txs"></b></div><div class="stat"><span>Total</span><b id="txa"></b></div></div></div></section>
+<section class="panel"><div class="bar"><h3>60 detik terakhir</h3><div class="legend"><span><span class="key" style="background:var(--down)"></span>Unduh (atas)</span><span><span class="key" style="background:var(--up)"></span>Unggah (bawah)</span></div></div><div class="body"><div class="chart"><svg id="svg" viewBox="0 0 600 190" preserveAspectRatio="none" role="img" aria-label="Grafik batang kecepatan unduh dan unggah"></svg><div class="tip" id="tip" hidden></div></div><p class="sub" id="peak"></p></div></section>
+${t.external?'':`<section class="panel"><div class="bar"><h3>Log koneksi</h3><div class="tools">${t.proto==='openvpn'?'<button data-cred>Ganti login VPN</button>':''}<button data-copy>Salin log</button></div></div><div class="body"><p class="hint" id="hint" hidden></p><pre id="log" tabindex="0"></pre></div></section>`}
+<section class="panel"><div class="bar"><h3>Detail koneksi</h3></div><div class="body"><dl><dt>Protokol</dt><dd>${label[t.proto]}</dd>${t.external?'':`<dt>Endpoint</dt><dd>${esc(t.endpoint)}</dd>`}<dt>Alamat tunnel</dt><dd id="addr"></dd>${t.details.map(d=>`<dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd>`).join('')}</dl>
+${t.external?'<p class="sub">Koneksi ini dibuat di luar dashboard. Di sini hanya bisa dipantau dan dimatikan.</p>':`<div class="tools"><button data-replace="${esc(t.name)}">Ganti config</button><button class="danger" data-del="${esc(t.name)}">${confirmDel===t.name?'Ketuk lagi untuk menghapus':'Hapus server'}</button></div>`}</div></section>
+</div></div>`
+$('#svg').onpointermove=e=>{const r=e.currentTarget.getBoundingClientRect();hover=(e.clientX-r.left)/r.width;chart()}
+$('#svg').onpointerleave=()=>{hover=null;chart()}
+showLog();if(logFor!==selected)logAt=0
+}
+
+function chart(){
+const svg=$('#svg');if(!svg)return
+const h=history[selected]||[],peak=Math.max(0,...h.flatMap(p=>[p.d,p.u]))
+let max=131072;while(max<peak)max*=2
+const x=i=>600-(h.length-i)*10
+let g=[4,95,186].map(v=>`<line x1="0" x2="600" y1="${v}" y2="${v}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>`).join('')
+const i=hover===null?-1:h.length-60+Math.min(59,Math.floor(hover*60))
+if(h[i])g+=`<rect x="${x(i)}" y="0" width="10" height="190" fill="var(--line)"/>`
+h.forEach((p,j)=>{const d=p.d/max*90,u=p.u/max*90;g+=`<rect x="${x(j)+2}" y="${94-d}" width="6" height="${d}" fill="var(--down)"/><rect x="${x(j)+2}" y="96" width="6" height="${u}" fill="var(--up)"/>`})
+svg.innerHTML=g
+const tip=$('#tip')
+if(h[i]){tip.hidden=false;tip.innerHTML=`${h.length-1-i} dtk lalu<br>Unduh ${speed(h[i].d)}<br>Unggah ${speed(h[i].u)}`;tip.style.left=x(i)/6+'%';tip.style.transform=x(i)>300?'translateX(-105%)':'translateX(12px)'}else tip.hidden=true
+$('#peak').textContent=h.length?'Batas skala '+speed(max):'Sambungkan server untuk melihat grafik.'
+}
+
+function render(){
+shell()
+const t=tunnels.find(t=>t.name===selected);if(!t)return
+const now=Date.now()/1000,p=(history[t.name]||[]).at(-1),s=$('#state')
+$('#rx').textContent=txt(t.rx);$('#tx').textContent=txt(t.tx)
+$('#rxa').textContent=txt(t.totalRx);$('#txa').textContent=txt(t.totalTx)
+$('#rxs').textContent=p?speed(p.d):'0 KB/s'
+$('#txs').textContent=p?speed(p.u):'0 KB/s'
+s.className='state '+(t.error?'err':t.state==='up'?'up':'')
+s.textContent=t.external?'Aktif':t.error?'Gagal: '+t.error:t.state==='down'?'Terputus':t.state==='connecting'?'Menghubungkan':'Tersambung '+dur(now-t.since)
+$('#addr').textContent=t.address
+chart()
+}
+
+async function act(method,path,body){
+busy=true;render()
+try{const d=await api(method,path,body);busy=false;apply(d);return true}
+catch(e){busy=false;if(e.auth)login();else{render();toast(e.message)}return false}
+}
+
+function credentials(name,needUser,needKey,hint){
+return new Promise(done=>{const d=$('#auth');$('#authname').textContent=name;$('#authhint').textContent=hint;for(const[id,on]of[['#au',needUser],['#ap',needUser],['#ak',needKey]]){$(id).value='';$(id).hidden=!on}d.returnValue='';d.onclose=()=>done(d.returnValue==='ok'?{username:$('#au').value,password:$('#ap').value,passphrase:$('#ak').value}:null);d.showModal()})
+}
+
+async function importFiles(files){
+for(const f of files){
+if(locked)return
+const m=f.name.match(/\.(conf|ovpn)$/i)
+if(!m){toast(f.name+' bukan file .conf atau .ovpn.');continue}
+if(f.size>131072){toast(f.name+' terlalu besar untuk konfigurasi VPN.');continue}
+const name=f.name.slice(0,m.index).replace(/[^A-Za-z0-9_=+.-]/g,'-').replace(/^[^A-Za-z0-9]+/,'').slice(0,15)||'server'
+const config=await f.text(),proto=m[1].toLowerCase()==='ovpn'?'openvpn':'wireguard'
+let login={}
+const needUser=proto==='openvpn'&&/^\s*(auth-user-pass\b|<auth-user-pass>)/m.test(config),needKey=proto==='openvpn'&&config.includes('ENCRYPTED')
+if(needUser||needKey){login=await credentials(name,needUser,needKey,'File ini meminta data login VPN.');if(!login)continue}
+if(await act('POST','',{name,proto,config,...login})){selected=name;render();toast(name+' diimpor.')}
+}
+}
+
+document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b)return
+if(b.id==='add'||'add'in b.dataset)$('#file').click()
+else if(b.id==='out')(demo?Promise.resolve():request('POST','api/logout')).then(login,x=>toast(x.message))
+else if('copy'in b.dataset)navigator.clipboard.writeText($('#log').textContent).then(()=>toast('Log disalin.'),()=>toast('Log tidak bisa disalin.'))
+else if('cred'in b.dataset){const n=selected;credentials(n,true,true,'Isi yang mau diganti saja.').then(v=>v&&act('POST','/'+encodeURIComponent(n)+'/credentials',v).then(ok=>ok&&toast('Login VPN disimpan.')))}
+else if(b.dataset.pick){selected=b.dataset.pick;confirmDel=null;hover=null;render()}
+else if(b.dataset.replace){replacing=b.dataset.replace;$('#swap').accept=tunnels.find(t=>t.name===replacing).proto==='openvpn'?'.ovpn':'.conf';$('#swap').click()}
+else if(b.dataset.toggle&&tunnels.find(t=>t.name===b.dataset.toggle).external){const n=b.dataset.toggle;selected=n;if(confirmExt!==n){confirmExt=n;render();toast('Ketuk lagi untuk mematikan. Kalau kamu mengakses server lewat VPN ini, aksesmu akan putus.')}else{confirmExt=null;act('POST','/'+encodeURIComponent(n)+'/external-down',{Confirm:n})}}
+else if(b.dataset.toggle){const n=b.dataset.toggle;selected=n;act('POST','/'+encodeURIComponent(n)+'/'+(tunnels.find(t=>t.name===n).state!=='down'?'down':'up'))}
+else if('serverToggle'in b.dataset){serverAct('POST','/'+(wgServer.state==='up'?'down':'up')).then(ok=>ok&&toast(wgServer.state==='up'?'Server menyala. '+wgServer.firewall:'Server dimatikan. '+wgServer.firewall))}
+else if(b.dataset.peerConfig){const n=b.dataset.peerConfig;fetch('api/server/peers/'+encodeURIComponent(n)+'/config',{credentials:'same-origin',headers:{'X-Netserver':'1'}}).then(async r=>{if(!r.ok)throw new Error((await r.json()).error||'Config gagal diunduh.');return r.blob()}).then(blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n+'.conf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}).catch(e=>toast(e.message))}
+else if(b.dataset.peerDel){const n=b.dataset.peerDel;if(confirmPeerDel!==n){confirmPeerDel=n;shellKey='';render()}else{confirmPeerDel=null;serverAct('DELETE','/peers/'+encodeURIComponent(n)).then(ok=>ok&&toast('Peer '+n+' dihapus.'))}}
+else if('serverDel'in b.dataset){if(!confirmServerDel){confirmServerDel=true;shellKey='';render()}else{confirmServerDel=false;lastPeerConfig='';serverAct('DELETE','',{confirm:wgServer.name}).then(ok=>ok&&toast('Server WireGuard dihapus.'))}}
+else if(b.dataset.del){const n=b.dataset.del;if(confirmDel!==n){confirmDel=n;render()}else{confirmDel=null;act('DELETE','/'+encodeURIComponent(n))}}
+})
+document.addEventListener('submit',e=>{
+if(e.target.id==='srvcreate'){e.preventDefault();const f=new FormData(e.target);serverAct('POST','',{name:f.get('name'),address:f.get('address'),listenPort:Number(f.get('port')),endpoint:f.get('endpoint'),dns:f.get('dns'),nat:f.get('nat')==='on'}).then(ok=>ok&&toast('Server WireGuard dibuat. Nyalakan untuk membuka firewall UDP.'))}
+else if(e.target.id==='peercreate'){e.preventDefault();const f=new FormData(e.target);serverAct('POST','/peers',{name:f.get('name'),clientAllowedIps:f.get('allowed')}).then(ok=>ok&&toast('Peer ditambah. Unduh config-nya untuk perangkat klien.'))}
+})
+addEventListener('pointerdown',()=>{if(demo||locked||Date.now()-touched<60000)return;touched=Date.now();request('POST','api/touch').catch(x=>x.auth&&login())})
+$('#swap').onchange=async e=>{const f=e.target.files[0],name=replacing;e.target.value='';if(!f)return
+const m=f.name.match(/\.(conf|ovpn)$/i);if(!m){toast(f.name+' bukan file .conf atau .ovpn.');return}
+const config=await f.text(),proto=m[1].toLowerCase()==='ovpn'?'openvpn':'wireguard'
+let extra={}
+if(proto==='openvpn'&&(/^\s*(auth-user-pass\b|<auth-user-pass>)/m.test(config)||config.includes('ENCRYPTED'))){extra=await credentials(name,true,config.includes('ENCRYPTED'),'Kosongkan kalau login VPN tidak berubah.');if(!extra)return}
+if(await act('PUT','/'+encodeURIComponent(name)+'/config',{proto,config,...extra}))toast('Config '+name+' diganti.')}
+$('#file').onchange=e=>{importFiles([...e.target.files]);e.target.value=''}
+addEventListener('dragover',e=>{e.preventDefault();$('#drop')?.classList.add('over')})
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('#drop')?.classList.remove('over')})
+addEventListener('drop',e=>{e.preventDefault();$('#drop')?.classList.remove('over');importFiles([...e.dataTransfer.files])})
+
+async function boot(){
+try{const r=await fetch('api/tunnels');if(!(r.headers.get('content-type')||'').includes('json'))demo=true}
+catch{demo=true}
+if(demo){demoStore.load();$('#demo').hidden=false;login()}else{$('#out').hidden=false;await refresh()}
+setInterval(refresh,1000)
+}
+boot()
+</script>
+</body>
+</html>

@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="id" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <title>Database · Home Labs</title>
+    <meta name="color-scheme" content="dark"><meta name="theme-color" content="#111419" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    
+    
+    <style>html,body{margin:0;background:#111419;height:100%;overflow:hidden}#launch{height:100vh}
+#launch,#launch *{box-sizing:border-box}
+#launch{inset:0;margin:0;width:100%;height:100dvh;max-height:none;max-width:none;border:0;padding:0;background:#111419;color:#f2f3f5;--soft:#a8b0bc;--hi:#86b9ff;--ok:#5ed8b0;--edge:#333942;--paper:#1b1f25;--warn:#ff938c;font:14px/1.45 Inter,system-ui,sans-serif;overscroll-behavior:contain}
+#launch[open]{display:flex;flex-direction:column}
+#launch :is(button,input,textarea,select){font:inherit;color:inherit;background:none;border:0;border-radius:7px}
+#launch button{cursor:pointer;min-height:42px;font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#launch button:active{opacity:.72}
+#launch button:disabled{opacity:.5;cursor:default}
+#launch button:focus-visible{outline:2px solid #86b9ff}
+html[data-hl-touch] #launch button:focus{outline:0}
+#launch .wrap{width:min(700px,91%);margin:auto}
+#launch .flex{display:flex;align-items:center;gap:12px}
+#launch .push{margin-left:auto}
+#launch .bar,#launch .foot{background:#111419;flex:none}
+#launch .bar .wrap{min-height:62px;border-bottom:1px solid #333942;gap:7px}
+#launch .bar button{width:40px;padding:0}
+#launch .bar button:first-child{margin-left:-10px}
+#launch .bar h2{font-size:17px;letter-spacing:-.4px;margin:0;font-weight:600}
+#launch .body{overflow-y:auto;flex:1;min-height:0;padding:22px 0 32px}
+#launch .foot .wrap{padding:13px 0 max(14px,env(safe-area-inset-bottom));border-top:1px solid #333942;justify-content:space-between}
+#launch .cta{color:white;background:#366bc5;padding:0 23px;min-height:45px}
+#launch .danger{background:#ad3434;color:white}
+#launch .link,#apps #manual,#apps #manager{color:#86b9ff;font-size:13px;padding:0 6px}
+#apps #manual{margin-left:auto}
+#apps #atheme{margin-left:0!important}
+#launch .muted,#launch small{color:#a8b0bc;font-size:13px}
+#launch .bad{color:#ff938c}
+#launch .good{color:#5ed8b0}
+#launch h1{font-size:23px;letter-spacing:-.6px;margin:0;line-height:1.3}
+#launch h3{font-size:15px;font-weight:600;margin:0 0 13px}
+#launch .hero{gap:15px;padding:2px 0 20px}
+#launch .hero .aico{width:46px;height:46px;background:none;box-shadow:none;color:#86b9ff}
+#launch .hero div{min-width:0;overflow-wrap:anywhere}
+#launch .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#launch label{display:block;min-width:0;font-size:13px;color:#c3c9d1;font-weight:500}
+#launch :is(input,textarea,select){display:block;width:100%;min-width:0;background:#1b1f25;border:1px solid #333942;padding:10px 11px;color:#f2f3f5;margin-top:6px;min-height:44px;font-weight:400;font-size:16px}
+#launch :is(input,textarea,select):focus{outline:1px solid #86b9ff;outline-offset:-1px}
+#launch textarea{font:13px/1.6 monospace;min-height:180px;resize:vertical}
+#launch .section{border-top:1px solid #333942;margin-top:20px;padding-top:18px}
+#launch .line{display:flex;align-items:center;gap:10px;padding:10px 0;overflow-wrap:anywhere}
+#launch .line>span:last-child{margin-left:auto;text-align:right;min-width:0}
+#launch .line small{flex:none}
+#launch .path{font:13px/1.6 monospace;color:#86b9ff;overflow-wrap:anywhere}
+#launch .ports{display:grid;grid-template-columns:1fr 18px 1fr;align-items:end;gap:10px}
+#launch .ports>span{align-self:end;padding-bottom:13px;color:#a8b0bc}
+#launch .note{margin:9px 0 0;font-size:13px}
+#launch .file{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#launch .file h3{margin:0}
+#launch .progress{height:5px;background:#333942;border-radius:4px;overflow:hidden;margin:20px 0}
+#launch .progress i{display:block;background:#5ed8b0;height:100%}
+#launch .job{width:100%;text-align:left;justify-content:start;border-bottom:1px solid #333942;border-radius:0;padding:14px 0;gap:15px}
+#launch .job .aico{width:34px;height:34px;background:none;box-shadow:none}
+#launch .job strong{min-width:0;overflow-wrap:anywhere}
+#launch .job small{margin-left:auto;flex:none}
+#launch .pill{font-size:11px;color:#a8b0bc;border:1px solid #333942;border-radius:5px;padding:2px 6px}
+#apps #manager{margin-left:0}
+@media(max-width:480px){#apps header .demo{display:none}#apps header .aw{gap:5px}#apps #manager,#apps #manual{padding:0 4px}#launch .body{padding-top:16px}#launch .pair{gap:10px}#launch .hero{padding-bottom:16px}#launch .foot .cta{padding:0 15px}}
+@media(max-width:370px){#apps header .aw>svg{display:none}#launch .wrap{width:92%}#launch .foot small{font-size:11px}#launch .bar h2{font-size:16px}}
+#launch .wrap{width:min(508px,90%)}
+#launch .bar .wrap{min-height:56px}
+#launch .body{padding:17px 0}
+#launch .foot .wrap{padding:10px 0 max(10px,env(safe-area-inset-bottom))}
+#launch .hero .aico{width:39px;height:39px}
+#launch .hero{padding:0 0 15px;gap:12px}
+#launch h1{font-size:20px}
+#launch button.cta,#launch button.danger{padding:0 14px;min-height:38px;font-size:13px;gap:5px}
+#launch .section{margin-top:15px;padding-top:14px}
+#launch .section h3{font-size:14px;margin-bottom:10px}
+#launch .compact{display:grid;grid-template-columns: minmax(94px,1fr) minmax(0,1.6fr);align-items:center;gap:10px;padding:11px 0;border-top:1px solid #333942}
+#launch .compact label{display:contents}
+#launch .compact :is(input,select),#launch .ports input{margin:0;min-height:38px;height:38px;font-size:14px;padding:6px 9px}
+#launch .compact select{font-size:13px;padding-left:6px}
+#launch .ports{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);max-width:300px}
+#launch .ports input{margin-top:5px;font-variant-numeric:tabular-nums}
+#launch .ports>span{padding-bottom:10px}
+#launch .ports label,#launch .note{font-size:12px;color:#a8b0bc}
+#launch .path svg{flex:none}
+#launch .section+.compact{margin-top:16px}
+#launch .hero small{font:12px/1.5 ui-monospace,monospace}
+#launch .line{padding:7px 0}
+#launch .termBox{background:#0a1017;color:#dbe6f1;border:1px solid #2b3542;border-radius:10px;min-height:160px;flex:1;display:flex;flex-direction:column;overflow:hidden}
+#launch .termTop{display:flex;align-items:center;gap:8px;background:#151d27;border-bottom:1px solid #293442;padding:0 12px;min-height:42px;color:#bed1e6;font:12px monospace}
+#launch .termTop button{color:#c5d9ee;font:12px system-ui;min-height:40px;padding:0 3px;margin-left:auto}
+#launch .termTop svg{color:#83c1ff}
+#launch .log{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 13px;scrollbar-width:thin;font:13px/1.65 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+#launch .log div{display:grid;grid-template-columns:5ch 1fr;gap:12px;padding:3px 0;overflow-wrap:anywhere}
+#launch .log time{color:#869aae}
+#launch .log b{font-weight:500;color:#60dfb1}
+#launch .log .cmd{color:#91c5ff}
+#launch .log .cmd b{color:#bc9dff}
+#launch .log .work b{color:#f4c881}
+#launch .log .end{color:#79e5be}
+#launch .log .end span{font-weight:bold}
+#launch .log .work:last-child span:after{content:"";display:inline-block;width:6px;height:12px;background:#71e5b9;margin-left:6px;vertical-align:middle}
+#launch .termBottom{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #233042;padding:0 12px;color:#9eb2c9;font-size:12px}
+#launch .termBottom button{color:#91c5ff;padding:0;min-height:38px;font-size:12px}
+#launch .termBottom [aria-pressed=true]{color:#73dcb5}
+#launch.console .wrap{width:min(760px,92%)}
+#launch.console .body>.wrap{display:flex;flex-direction:column;height:100%;min-height:300px}
+#launch.console .hero{padding:0}
+#launch.console .progress{margin:14px 0;height:4px;flex:none}
+#launch.console .progress i{transition:width .3s}
+#launch #percent{margin-left:auto;font:600 18px monospace;color:#5ed8b0;white-space:nowrap}
+#launch.console .body{padding:14px 0}
+#launch.console .foot small{font-size:12px}
+@media(max-width:440px){#launch .log{font-size:12px;padding:10px}#launch .log div{gap:8px}#launch .compact{grid-template-columns:96px minmax(0,1fr)}#launch .compact select{font-size:12px}#launch .foot small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#launch.console .progress i{transition:none}}
+
+#launch.setup .wrap{width:min(440px,89%)}
+#launch.setup .bar .wrap{height:58px}
+#launch.setup .body{padding:0 0 18px}
+#launch.setup .hero{padding:21px 0 19px;gap:14px;border-bottom:1px solid #333942;margin-bottom:18px}
+#launch.setup .hero h1{font-size:21px;letter-spacing:-.55px}
+#launch.setup .hero small{display:block;margin-top:3px}
+#launch.setup .hero .aico{width:43px;height:43px}
+#launch .fields{display:grid;gap:17px;grid-template-columns:minmax(0,1fr)}
+#launch .fields label,#launch .store .flex{color:#c3c9d1;font-size:13px;font-weight:500}
+#launch .fields :is(input,select){margin:7px 0 0;height:42px;min-height:42px;padding:0 12px;font-size:15px;line-height:normal;border-radius:8px;background:#1b1f25;border:1px solid #333942;font-variant-numeric:tabular-nums}
+#launch .fields :is(input,select):focus{outline:0;border-color:#86b9ff;box-shadow:0 0 0 2px color-mix(in srgb,#86b9ff 14%,transparent)}
+#launch .fields input[aria-invalid=true]{border-color:#ff938c}
+#launch .duo{display:grid;align-items:end;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr)}
+#launch .duo>span{height:42px;display:grid;place-items:center;color:#a8b0bc}
+#launch .pick{display:block;position:relative}
+#launch .pick select{appearance:none;padding-right:32px;font-size:14px}
+#launch .pick svg{pointer-events:none;position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#a8b0bc}
+#launch .store{border-top:1px solid #333942;padding:16px 0 0;margin-top:2px}
+#launch .store .flex{gap:9px}
+#launch .store svg{color:#86b9ff}
+#launch .store .path{margin:4px 0 0 28px;font-size:13px}
+#launch.setup .foot .wrap{justify-content:flex-end;gap:10px;padding:12px 0 max(14px,env(safe-area-inset-bottom))}
+#launch.setup .foot button{height:40px;min-height:40px;min-width:94px;gap:6px;padding:0 15px;border-radius:8px;font-size:14px;font-weight:550}
+#launch.setup .secondary{color:#c3c9d1;border:1px solid #333942;background:transparent}
+#launch.setup .foot button.cta{min-width:108px}
+#launch.setup #err:empty{display:none}
+#launch.setup #err{margin:12px 0 0;font-size:13px}
+@media(max-height:620px){#launch.setup .hero{padding:12px 0;margin-bottom:12px}#launch .fields{gap:12px}#launch .store{padding-top:12px}}
+#launch.panel .wrap{width:min(720px,91%)}
+#launch.panel .body{padding:0 0 20px}
+#launch.panel .foot{display:none}
+#launch.panel .hero{flex-direction:row;text-align:left;margin:0;padding:20px 0 16px;gap:13px}
+#launch.panel .hero .aico{flex:none;width:44px;height:44px}
+#launch.panel .hero h1{font-size:21px}
+#launch.panel .hero small{display:block;margin-top:3px}
+#launch .health{font-size:12px;display:flex;align-items:center;gap:6px;white-space:nowrap;color:#a8b0bc;margin-left:auto}
+#launch .health.live{color:#5ed8b0}
+#launch .health:before{content:"";width:7px;height:7px;border-radius:100%;background:currentColor}
+#launch .subnav{display:flex;gap:26px;border-bottom:1px solid #333942;margin-bottom:19px}
+#launch .subnav button{padding:0;height:44px;border-radius:0;color:#a8b0bc;font-size:14px;border-bottom:2px solid transparent}
+#launch .subnav [aria-pressed=true]{border-color:#86b9ff;color:#86b9ff}
+#launch .actions{display:flex;gap:10px}
+#launch .actions button{font-size:13px;min-height:40px;padding:0 14px;border:1px solid #333942;background:#1b1f25;flex:1}
+#launch .actions .go{background:#203854;color:#86b9ff;border-color:transparent}
+#launch .meters{display:grid;grid-template-columns:1fr 1fr;gap:25px;margin:23px 0 18px}
+#launch .meters>div+div{position:relative}
+#launch .meters>div+div:before{content:'';position:absolute;left:-13px;top:0;bottom:0;width:1px;background:#333942}
+#launch .meters strong{display:block;font-size:22px;letter-spacing:-.6px;font-weight:550;margin-top:2px;font-variant-numeric:tabular-nums}
+#launch .meters svg{display:block;width:100%;height:46px;margin-top:7px}
+#launch .service{display:flex;gap:10px;align-items:center;padding:11px 0}
+#launch .service>svg{color:#86b9ff;flex:none}
+#launch .service>div{min-width:0;overflow-wrap:anywhere}
+#launch .service small{display:block;font-size:12px}
+#launch .panelbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+#launch .panelbar button{padding:0 8px}
+#launch .panelbar h3{margin:0}
+#launch .consoleText{padding:12px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;height:clamp(178px,38dvh,440px);font:13px/1.75 monospace;color:#c9d8e8;margin:0;scrollbar-width:thin}
+#launch .consoleText b{color:#64dfbb;font-weight:500}
+#launch .cmdForm{display:flex;align-items:center;padding:0 10px;color:#64dfbb;border-top:1px solid #293644;font:14px monospace}
+#launch .cmdForm input{margin:0;min-width:0;border:none;background:none;color:#f3f6ff;font:14px monospace}
+#launch .cmdForm button{padding:0 8px;color:#91c5ff;flex:none}
+#launch .cmdForm input:focus{outline:none}
+#launch .cmdForm:focus-within{box-shadow:inset 0 0 0 1px #91c5ff}
+#launch .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#launch .chips button{font:12px monospace;color:#86b9ff;background:#203854;min-height:36px;padding:0 10px}
+#launch .job.statusRow .health{margin-left:auto}
+#launch .job.statusRow strong{font-size:14px;font-weight:550}
+#launch .job.statusRow small{font-size:12px;margin:0}
+#launch .job.statusRow>span:nth-child(2){min-width:0;overflow-wrap:anywhere;display:grid;gap:3px}
+#launch .job.statusRow .health{font-size:12px}
+#launch .job.statusRow{gap:10px}
+#launch #panelNotice:empty{display:none}
+#launch .storeNotice{font-size:12px;color:#ff938c;margin:8px 0}
+#apps button.entry.openApp{display:flex;width:100%;justify-content:start;text-align:left;border-radius:0;border-bottom:1px solid var(--hair);background:none}
+#apps .grid button.entry.openApp{border:0;align-items:center;text-align:center;padding:6px 0}
+#apps .entry.openApp .installedLabel{min-height:36px}
+#apps .entry.openApp:hover:where(html[data-hl-mouse] *) .appName{color:var(--blue)}
+@media(max-width:540px){#launch .subnav{gap:0;justify-content:space-between}#launch .subnav button{font-size:13px}#launch .actions button{padding:0 8px}#launch .hero h1{font-size:19px}#launch .job.statusRow .health{font-size:11px}}
+@media(max-width:355px){#launch .subnav button{font-size:12px}#launch .actions button{font-size:12px}#launch .actions{gap:6px}#launch .job.statusRow .health:before{display:none}#launch .job.statusRow{gap:6px}}
+
+#launch .limits{display:grid;gap:15px;min-width:0;padding:15px 0 0;border-top:1px solid #333942}
+#launch .limitRow{--tone:#86b9ff;min-width:0}
+#launch .limitRow+.limitRow{--tone:#5ed8b0}
+#launch .limitRow label{display:flex;align-items:center;gap:8px;color:#f2f3f5;font-weight:550}
+#launch .limitRow svg{color:var(--tone);flex:none}
+#launch .limitRow output{margin-left:auto;color:var(--tone);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+#launch .rail{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:8px;margin:1px -5px 0}
+#launch .rail button{min-height:42px;padding:0;background:none}
+#launch .rail button span{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:#1b1f25;border:1px solid #333942;font-size:18px;line-height:1;color:#c3c9d1}
+#launch .rail button:disabled{opacity:.4}
+#launch .fields .rail input[type=range]{display:block;appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:pan-y;margin:0;padding:0;height:42px;min-height:42px;width:100%;background:transparent;border:0;box-shadow:none;accent-color:var(--tone);--fill:linear-gradient(to right,var(--tone) var(--pct),#393f48 var(--pct))}
+#launch .rail input:focus-visible{outline:2px solid var(--tone);outline-offset:1px}
+#launch .rail input::-webkit-slider-runnable-track{height:5px;background:var(--fill);border-radius:6px}
+#launch .rail input::-moz-range-track{height:5px;background:var(--fill);border-radius:6px}
+#launch .rail input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:18px;height:18px;background:var(--tone);border:3px solid #1b1f25;box-shadow:0 0 0 1px var(--tone),0 2px 6px #0003;border-radius:50%;margin-top:-6.5px}
+#launch .rail input::-moz-range-thumb{width:13px;height:13px;background:var(--tone);border:3px solid #1b1f25;box-shadow:0 0 0 1px var(--tone);border-radius:50%}
+#launch .limitEnds{display:flex;justify-content:space-between;color:#a8b0bc;font-size:11px;margin:-3px 43px 0}
+#launch .limits small{font-size:12px}
+#launch .serverBudget h3{font-size:13px;margin:0 0 8px;color:#c3c9d1;font-weight:500}
+#launch .serverBudget>div{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#launch .serverBudget>div>div{display:flex;gap:3px 7px;align-items:baseline;flex-wrap:wrap}
+#launch .serverBudget>div>div+div{border-left:1px solid #333942;padding-left:15px}
+#launch .serverBudget span{font-size:12px;color:#a8b0bc}
+#launch .serverBudget strong{color:#86b9ff;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+#launch .serverBudget>div>div+div strong{color:#5ed8b0}
+#launch .serverBudget small{width:100%}
+#launch .fleetTitle{display:flex;align-items:center;gap:9px}
+#launch .fleetTitle svg{flex:none}
+#launch .bar #toApps{width:auto;padding:0 4px;color:#86b9ff;font-size:13px;min-height:44px}
+#launch .bar #toApps svg{flex:none}
+#launch .fleet{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#launch .fleet .meters{margin:21px 0 22px;gap:35px}
+#launch .fleet .meters>div{min-width:0}
+#launch .fleet .meters>div+div:before{left:-18px}
+#launch .fleet .meters small{display:flex;align-items:center;gap:7px;color:#c3c9d1;font-weight:500}
+#launch .fleet .meters small svg{width:16px;height:16px;margin:0;color:#86b9ff}
+#launch .fleet .meters>div+div small svg{color:#5ed8b0}
+#launch .fleet .meters strong{font-size:clamp(22px,4vw,26px);line-height:1.35}
+#launch .fleet .meters>div>svg{height:clamp(42px,6.4vh,60px);margin-top:5px}
+#launch .fleet .meters .unitText{font-size:14px;font-weight:500;color:#c3c9d1;letter-spacing:0}
+#launch .lookup{display:flex;align-items:center;gap:10px}
+#launch .lookup label{display:flex;flex:1;align-items:center;gap:8px;padding:0 11px;color:#a8b0bc;background:color-mix(in srgb,currentColor 8%,transparent);border-radius:8px;box-shadow:inset 0 0 0 1px #333942}
+#launch .lookup label:focus-within{box-shadow:inset 0 0 0 1.5px #86b9ff}
+#launch .lookup input{margin:0;font-size:15px;min-height:42px;padding:0;border:0;outline:none;background:none;min-width:0}
+#launch .lookup input::placeholder{color:#a8b0bc}
+#launch .lookup svg{flex:none}
+#launch .fleet .subnav{margin:10px 0 0;gap:22px}
+#launch .fleet .subnav button{gap:6px;min-height:46px;white-space:nowrap}
+#launch .fleet .subnav span{font-size:12px;font-variant-numeric:tabular-nums}
+#launch .fleet .statusRow{gap:12px;min-height:71px}
+#launch .fleet .statusRow .aico{flex:none;display:grid;place-items:center;width:36px;height:36px}
+#launch .fleet .statusRow>span:nth-child(2){flex:1}
+#launch .fleet .statusRow strong{font-size:15px;line-height:1.35}
+#launch .fleet .statusRow small{font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%}
+#launch .fleet .statusRow>svg{flex:none;color:#a8b0bc}
+#launch .fleet .health{min-width:78px}
+#launch .fleet .rightStat{display:grid;text-align:right;min-width:72px;gap:3px;font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+#launch .fleet button:focus-visible{outline-offset:-2px}
+#launch .noResult{text-align:center;padding:32px 0;color:#a8b0bc}
+#launch .noResult button{display:flex;margin:6px auto}
+#launch .unitDetail .aico{display:grid;place-items:center}
+#launch .unitDetail .service{border-bottom:1px solid #333942}
+#launch .unitDetail .service button{margin-left:auto}
+#launch .unitDetail .hero>div{flex:1}
+#launch .unitDetail .hero small{font-family:Inter,system-ui,sans-serif}
+#launch .unitDetail #goProject{width:100%;justify-content:space-between;padding:0;color:#86b9ff}
+#launch .unitDetail .line small{max-width:45%}
+#launch .fleetFoot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:12px}
+#launch .fleetFoot small{font-size:12px}
+#launch .fleetFoot button{flex:none}
+@media(max-width:540px){
+ #launch .fleet .rightStat{display:none}
+ #launch .fleet .subnav{gap:0}
+ #launch .fleet .health{min-width:0}
+ #launch .fleet .statusRow{gap:9px}
+ #launch .fleet .statusRow .aico{width:33px;height:33px}
+ #launch .fleet .meters{gap:26px}
+ #launch .fleet .meters>div+div:before{left:-13px}
+}
+@media(max-width:369px){
+ #launch .fleet .subnav button{font-size:12px;gap:4px}
+ #launch .fleet .statusRow{gap:7px}
+ #launch .fleet .statusRow strong{font-size:14px}
+ #launch .fleet .statusRow small{font-size:11px}
+ #launch .lookup .sorter span{padding:0 8px}
+ #launch #orderLabel{display:none}
+ #launch .bar #toApps svg{display:none}
+ #launch .bar .fleetTitle{gap:6px}
+}
+@media(hover:hover) and (pointer:fine){
+ html[data-hl-mouse] #launch .fleet .statusRow:hover strong{color:#86b9ff}
+ html[data-hl-mouse] #launch .fleet .statusRow:hover{background:color-mix(in srgb,#a8b0bc 5%,transparent)}
+}
+#launch .statMobile{display:none}
+#launch .fleet .statusRow>span:nth-child(2){grid-template-columns:minmax(0,1fr)}
+#launch .fleet .statusRow small{min-width:0}
+#launch .fleet .statusRow .health{flex:none}
+#launch .fleet .lookup input{flex:1}
+#launch .fleet .statusRow small .statMobile{font-variant-numeric:tabular-nums;color:#c3c9d1}
+#launch .bar .fleetTitle{min-width:0}
+@media(max-width:540px){#launch .fleet .statMobile{display:inline}}
+@media(max-width:340px){#launch .fleetTitle svg{display:none}}
+
+#theme,#apps #atheme,#launch #xtheme{display:none!important}
+#launch .fleet .lookup{margin-top:18px}
+#launch .fleet .lookup label{background:#1b1f25}
+#launch .lookup #sortFleet{position:static;opacity:1;display:flex;align-items:center;gap:8px;flex:none;height:42px;border-radius:8px;background:#1b1f25;border:1px solid #333942;padding:0 11px;font-size:13px;color:#c3c9d1}
+#launch #sortFleet[aria-expanded=true],#launch .policyButton[aria-expanded=true]{border-color:#86b9ff;color:#86b9ff}
+#launch #sortFleet[aria-expanded=true] svg:last-child,#launch .policyButton[aria-expanded=true] svg{transform:rotate(180deg)}
+#launch #sortFleet b{font-weight:550}
+#launch .fleet .subnav{margin-top:9px}
+#launch .fleet .subnav button span{font-weight:500;font-size:12px}
+#launch .unitLine{display:flex;align-items:center;border-bottom:1px solid #333942;gap:2px;min-width:0}
+#launch .unitLine .job.statusRow{flex:1;min-width:0;width:auto;border:0;min-height:76px;padding:13px 0}
+#launch .unitLine .job.statusRow .aico{align-self:center}
+#launch .unitLine .job.statusRow .health{font-size:12px;gap:6px;margin-left:auto}
+#launch .unitLine .job.statusRow .health:before{display:block;width:6px;height:6px}
+#launch .unitLine .job.statusRow>span:nth-child(2){min-width:0;gap:3px}
+#launch .unitLine .job.statusRow .desc{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#launch .unitLine .more{color:#a8b0bc;min-height:44px;width:44px;flex:none;padding:0;margin-right:-8px;border-radius:8px}
+#launch .more[aria-expanded=true]{background:#203854;color:#86b9ff}
+#launch .unitLine .rightStat{margin-left:auto;flex:none;min-width:77px;margin-right:14px}
+#launch .unitLine .job.statusRow>.rightStat+.health{margin-left:0}
+#launch .fleet .unitLine .mobileUsage{display:none}
+#launch .policyButton{width:100%;min-height:44px;border-radius:8px;background:#1b1f25;border:1px solid #333942;margin-top:7px;justify-content:space-between;font-size:14px;font-weight:400;color:#f2f3f5;text-align:left}
+#launch .policyButton svg{color:#a8b0bc;flex:none}
+#launch .policyLabel{display:block;min-width:0;color:#c3c9d1;font-size:13px;font-weight:500}
+#launch .policyLabel:focus-within{outline:0}
+#launch .unitDetail .actions{flex-wrap:wrap}
+#launch .unitDetail .actions button{white-space:nowrap}
+#launch .unitDetail .actions svg{flex:none}
+#launch .unitDetail .section #goProject{height:auto;text-align:left;overflow-wrap:anywhere}
+#launch .unitDetail #applyUnit{min-height:40px}
+#launch .unitDetail .muted{line-height:1.55}
+#launch .unitDetail .subnav{gap:0;justify-content:space-between}
+#launch .unitDetail .subnav button{padding:0 1px}
+#launch .unitDetail .subnav button:focus-visible{outline-offset:-2px}
+#launch .dropList{position:fixed;z-index:50;visibility:hidden;width:210px;max-width:calc(100vw - 20px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#252a31;border:1px solid #3b424c;border-radius:8px;padding:4px;box-shadow:0 10px 28px #05080d66,0 2px 5px #05080d33}
+#launch .dropList button{display:flex;justify-content:flex-start;width:100%;min-height:44px;padding:8px 11px;gap:11px;font-size:14px;line-height:1.35;text-align:left;font-weight:450;white-space:normal;border-radius:5px;color:#f2f3f5}
+#launch .dropList button svg{flex:none;color:#a8b0bc}
+#launch .dropList button[aria-checked=true]{background:#203854;color:#86b9ff;font-weight:550}
+#launch .dropList button[aria-checked=true] svg{color:#86b9ff}
+#launch .dropList .check{margin-left:auto;display:flex}
+#launch .dropList button:focus-visible{outline-offset:-2px}
+#launch .dropList .warn,#launch .dropList .warn svg{color:#ff8794}
+#launch .dropList .run,#launch .dropList .run svg{color:#5ed8b0}
+#launch .dropList .divider{margin:4px 7px;border-top:1px solid #414953}
+#launch .dropList .menuName{font-weight:550;padding:7px 11px 5px;color:#a8b0bc;font-size:12px;overflow-wrap:anywhere}
+#launch #fleetNotice{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:88%;background:#252a31;border:1px solid #414953;color:#f2f3f5;box-shadow:0 5px 18px #0004;border-radius:8px;padding:11px 16px;font-size:13px;pointer-events:none;z-index:20;overflow-wrap:anywhere}
+#launch #fleetNotice:empty{display:none}
+@media(hover:hover) and (pointer:fine){
+ html[data-hl-mouse] #launch .dropList button:hover:not([aria-checked=true]),html[data-hl-mouse] #launch .more:hover{background:#323942}
+}
+@media(max-width:540px){
+ #launch .unitLine .job.statusRow{min-height:86px;gap:10px;padding:12px 0}
+ #launch .unitLine .job.statusRow .aico{align-self:flex-start;margin-top:3px}
+ #launch .fleet .unitLine .mobileUsage{display:flex;align-items:center;gap:12px;color:#c3c9d1;font-size:11.5px;font-variant-numeric:tabular-nums;line-height:1.45}
+ #launch .mobileUsage span{display:inline-flex;align-items:center;gap:4px}
+ #launch .mobileUsage svg{color:#86b9ff}
+ #launch .mobileUsage span+span svg{color:#5ed8b0}
+ #launch .unitLine .job.statusRow strong{font-size:15px}
+ #launch .unitLine .job.statusRow .health{font-size:11.5px}
+}
+@media(max-width:380px){
+ #launch .unitLine .job.statusRow{gap:7px}
+ #launch .unitLine .job.statusRow .aico{width:28px;height:28px}
+ #launch .lookup #sortFleet{padding-inline:9px;gap:5px}
+ #launch .fleet .unitLine .mobileUsage{gap:7px;font-size:11px}
+ #launch .fleet .lookup input{font-size:14px}
+}
+@media(max-width:354px){
+ #launch .unitDetail .actions button{padding:0 6px;gap:4px}
+ #launch .fleet .unitLine .mobileUsage svg{display:none}
+ #launch .fleet .unitLine .mobileUsage span:first-child:before{content:'CPU '}
+ #launch .unitLine .job.statusRow .health{font-size:11px;gap:4px}
+ #launch .unitLine .job.statusRow .desc{font-size:11px}
+ #launch .unitLine .job.statusRow .aico{width:25px;height:25px}
+ #launch .unitLine .job.statusRow strong{font-size:14px}
+}#launch{height:100%;-webkit-text-size-adjust:100%;color-scheme:dark}
+#launch .body{overscroll-behavior:contain;scrollbar-width:thin}
+#launch .fleet .lookup input:focus{outline:none}
+#launch .lookup label{min-width:0}
+#launch .fleetTitle svg,#launch .bar #toApps svg{display:block}
+#launch .fleet .health{min-width:110px}
+#launch .health.wait{color:#efbd78}
+#launch .health.fail{color:#ff938c}
+#launch .health.file{color:#86b9ff}
+#launch .unitLine .job.statusRow .aico{align-self:center;margin:0}
+#launch .unitLine .job.statusRow .desc{font-weight:400}
+#launch .unitLine .job.statusRow strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#launch .unitLine .job.statusRow>span:nth-child(2){flex:1;grid-template-columns:minmax(0,1fr)}
+#launch .unitLine .rightStat{min-width:90px;margin-right:30px;color:#c3c9d1;font-weight:400}
+#launch .fleet .unitLine .mobileUsage{display:none}
+#launch .fleetFoot button{color:var(--hi);padding:0 3px;font-size:13px}
+#launch .unitDetail .subnav{margin-bottom:12px}
+#launch .unitDetail .subnav button{letter-spacing:-.2px}
+#launch .unitDetail .hero>div{flex:1}
+#launch .section:first-child{margin-top:0}
+#launch .form{max-width:440px;margin:auto}
+#launch .fields{padding:3px 0}
+#launch .fields input{font-size:16px}
+#launch .fields small,#launch .hint{display:block;font-weight:400;line-height:1.55}
+#launch .hint{margin:7px 0;color:#a8b0bc;font-size:13px}
+#launch .group{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#launch .group button{font-size:13px;padding:0 8px}
+#launch .subnav button[aria-pressed=true]{color:var(--hi)}
+#launch .actions{display:flex;flex-wrap:wrap;gap:9px}
+#launch .actions button{white-space:normal}
+#launch .rowLink{margin-top:3px;display:flex;width:100%;padding:7px 0;justify-content:flex-start;text-align:left;color:#86b9ff;font-size:14px}
+#launch .rowLink svg:last-child:not(:first-child){margin-left:auto}
+#launch .badlink,#launch .dropList button.warn{color:#ff938c}
+#launch .policyButton{overflow-wrap:anywhere}
+#launch .path, #launch .line span, #launch .fields, #launch .hero, #launch p{overflow-wrap:anywhere}
+#launch .line{border-bottom:1px solid #292e35}
+#launch .line small{max-width:46%}
+#launch .pw{position:relative}
+#launch .pw input{padding-right:48px}
+#launch .pw button{position:absolute;right:0;top:0;color:#a8b0bc}
+#launch button[aria-pressed=true].opt{background:#203854;color:#86b9ff}
+#launch .opt{border:1px solid #333942;font-size:13px}
+#launch pre{margin:8px 0 12px;padding:13px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.7 monospace;background:#0c1015;color:#cee1fc;border:1px solid #2b3542;border-radius:8px;user-select:text}
+#launch .symbol{color:#86b9ff;display:grid;place-items:center;flex:none;width:34px}
+#launch .unitLine .symbol+span{min-width:0}
+#launch .fields .pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#launch [hidden]{display:none!important}
+#launch .dropList{visibility:visible}
+#launch button svg{flex:none}
+#launch h2:focus{outline:0}
+#launch .access{color:#c3c9d1;font-weight:400;max-width:35%;overflow-wrap:anywhere;text-align:right;font-size:12px}
+#launch .pg{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 4px;margin:20px auto}
+#launch .pg button{flex-direction:column;padding:0;font-size:12px}
+#launch .pg svg{width:42px;height:42px}
+#launch .bar h2{line-height:1.2}
+#launch button:focus:not(:focus-visible){outline:0}
+@media(max-width:540px){
+#launch .fleet .health{min-width:0}
+#launch .unitLine .job.statusRow{min-height:76px}
+#launch .unitLine .job.statusRow .aico{width:32px;height:32px}
+#launch .unitDetail .hero{gap:9px}
+#launch .unitDetail .hero h1{font-size:19px}
+#launch .unitDetail .hero .aico{width:37px;height:37px}
+#launch .unitDetail .hero small{font-size:12px}
+#launch .subnav{gap:0;justify-content:space-between}
+#launch .unitDetail .subnav button{font-size:12px}
+#launch .fleet .unitLine .job .desc{font-size:11.5px}
+}
+@media(max-width:370px){
+#launch .unitLine .job.statusRow .aico{width:28px;height:28px}
+#launch .unitLine .more{width:38px}
+#launch .unitDetail .subnav button{font-size:11.5px}
+#launch .bar #toApps{gap:4px}
+#launch .unitLine .job.statusRow .health{font-size:11px;gap:4px}
+}
+@media(max-width:345px){
+#launch .bar .pill{display:none}
+#launch .unitDetail .subnav button{font-size:11px;padding:0}
+#launch .unitLine .job.statusRow strong{font-size:13px}
+#launch .unitLine .job.statusRow .health{font-size:10px}
+#launch .fleet .subnav button{font-size:11.5px}
+}
+@media(hover:hover) and (pointer:fine){html[data-hl-mouse] #launch button:hover:not(:disabled):not(.cta):not(.danger):not(.warn):not(.badlink){color:#86b9ff}}
+#launch .body::-webkit-scrollbar{width:0}
+#launch #orderLabel{display:inline}
+#launch .fleet .lookup label{min-width:0}
+#launch .lookup input{width:0}
+#launch .bar .fleetTitle{white-space:nowrap}
+#launch .aico{flex:none;display:block}
+#launch button,#launch input{appearance:none;-webkit-appearance:none}
+#launch .unitLine .job.statusRow>span:nth-child(2){overflow:hidden}
+#launch .unitLine .job.statusRow small.desc{display:block;max-width:100%}
+#launch .panelbar h3{margin:0}
+#launch .flex h3{margin:0}
+#launch .hero .health{flex:none}
+#launch .bar .wrap button{flex:none}
+#launch .subnav button{white-space:nowrap}
+@media(max-width:340px){#launch #orderLabel{display:none}}
+@supports not selector(:is(button,input)){
+#launch button,#launch input{font:inherit;color:inherit;border:none;background:none;border-radius:7px}
+#launch button{font-weight:550}
+#launch input{display:block;color:#f2f3f5;width:100%;background:#1b1f25;padding:10px;margin-top:6px;border:1px solid #333942}
+#launch .lookup input{width:0}
+#launch .bar button:first-child{margin-right:7px}
+#launch .bar .pill{margin-right:8px}
+#launch .job .aico,#launch .fleetTitle svg,#launch .lookup label,#launch .lookup label svg,#launch .job .symbol,#launch .hero .aico{margin-right:9px}
+#launch button svg,#launch .health:before,#launch .foot button:first-child{margin-right:6px}
+#launch .subnav button span,#launch #orderLabel{margin:0 5px}
+#launch .subnav{justify-content:space-between}
+#launch .actions button,#launch .group button{margin:3px}
+}
+#launch button.add,#launch .bar #toApps{width:auto}
+#launch .panelbar{margin-top:14px}
+#launch .unitLine .job.statusRow .symbol{width:29px}
+#launch .fields .pw input{padding-right:46px}
+#launch .unitLine .job.statusRow .aico{margin-right:0}
+#launch .fields .pw button{height:100%}
+#launch .fields .pw{margin-top:6px}
+#launch .fields .pw input{margin-top:0}
+#launch .unitDetail .job.statusRow .desc{white-space:normal;overflow-wrap:anywhere}
+#launch .health.file{justify-content:flex-start}
+#launch .unitDetail .actions button{white-space:normal}
+#launch .unitLine .job.statusRow strong{font-weight:600}
+#launch .unitLine .job.statusRow .aico{margin-right:0}
+@supports not selector(:is(button,input)){
+#launch .unitLine .job.statusRow .aico{margin-right:10px}
+#launch .lookup #sortFleet{margin:0}
+#launch .fields input,#launch .fields textarea{box-sizing:border-box}
+#launch .fields .pair>label:first-child{margin-right:7px}
+}
+</style></head><body><main id="launch" open></main><script>
+"use strict";
+const marks={"Navidrome": "<circle fill=\"#5745b8\" cx=\"24\" cy=\"24\" r=\"21\"/><path stroke=\"#85efff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3\" fill=\"none\" d=\"M10 23v4m6-12v18m6-22v26m6-21v16m6-13v10.1m6-7v4\"/>", "Home Assistant": "<path fill=\"#18b8ee\" d=\"M3 23 24 2l21 21v21H3Z\"/><path stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3\" fill=\"none\" d=\"M24 44V16m0 22L12 26m12 6 11-11\"/><circle fill=\"#fff\" cx=\"12\" cy=\"25\" r=\"3\"/><circle fill=\"#fff\" cx=\"24\" cy=\"15\" r=\"3\"/><circle fill=\"#fff\" cx=\"35\" cy=\"21\" r=\"3\"/>", "Gitea": "<path stroke=\"#83c65a\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"4\" fill=\"none\" d=\"M13 13Q-6 7 10 28l7 3\"/><path fill=\"#83c65a\" d=\"M9 10h36l-5 26q-13 8-26 0Z\"/><path fill=\"#fff\" d=\"M24 17l12 5-5 13-12-5Z\"/><path stroke=\"#49773b\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" fill=\"none\" d=\"M30 10l-6 17m2-5 5 3-2 4\"/>", "Paperless-ngx": "<path fill=\"#88d4ab\" d=\"M7 4h23l9 9v30H7Z\"/><path stroke=\"#216a53\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" fill=\"none\" d=\"M13 13h11m-11 6h17\"/><path fill=\"#239c64\" d=\"M15 39Q13 22 46 18q-2 27-31 21\"/><path stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" fill=\"none\" d=\"M12 43l25-18\"/>", "qBittorrent": "<circle fill=\"#afddff\" cx=\"24\" cy=\"24\" r=\"21\"/><circle fill=\"#337dc4\" cx=\"24\" cy=\"24\" r=\"19\"/><text x=\"24\" y=\"31\" text-anchor=\"middle\" fill=\"#fff\" font-family=\"Arial,sans-serif\" font-weight=\"bold\" font-size=\"23\">qb</text>", "JDownloader 2": "<circle fill=\"#e9f1f6\" cx=\"24\" cy=\"24\" r=\"18\"/><path fill=\"#6fb335\" d=\"M3 19q18-20 38-3l4-6-1 18-16-6 8-3Q20 5 3 19\"/><path fill=\"#eda528\" d=\"M45 29Q26 49 7 32l-4 6 1-18 16 6-8 3q15 14 33 0\"/><text x=\"24\" y=\"31\" text-anchor=\"middle\" fill=\"#234256\" font-family=\"Arial,sans-serif\" font-weight=\"bold\" font-size=\"15\">JD</text>", "MariaDB": "<path fill=\"#a2c9da\" d=\"M1 38q9-5 12-12 3-7 13-7 4-17 21-12-8 4-9 12-6 13-16 13l-6 9 1-9-9 5-6 6 1-5Z\"/><circle fill=\"#193746\" cx=\"35\" cy=\"10\" r=\"1.4\"/>", "MySQL": "<path stroke=\"#55b4df\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.5\" fill=\"none\" d=\"M44 38Q28 7 11 9L4 6q-3 4 8 10 4 12 13 14l-2-8q5 10 16 11l-7 2q9 1 13 7\"/><circle fill=\"#ffbc64\" cx=\"13\" cy=\"12\" r=\"1.6\"/>", "PostgreSQL": "<path fill=\"#336791\" d=\"M23 6Q-7-3 7 32q4 10 11 1l3 1-8 4q6 5 13 0 5 17 9-4 13 1 5-5Q55 0 30 6Z\"/><path stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.7\" fill=\"none\" d=\"M12 36Q4 8 22 7q9-2 15 10-9-3-6 10l1 10q-1 10-6 6l-2-14q-11 6-11-4t11-8v12m11 4 5-3M19 20h1m14 0h1\"/>", "Redis": "<path fill=\"#ad283d\" d=\"M2 31l22-10 22 10v5L24 46 2 36z\"/><path fill=\"#df3c4a\" d=\"M2 22l22-10 22 10v5L24 37 2 27z\"/><path fill=\"#ff6066\" d=\"M2 13L24 3l22 10v5L24 28 2 18z\"/><path fill=\"white\" d=\"M8 13l10-4 5 4-8 3zm15 4 7-4 9 1-6 5z\"/>", "MongoDB": "<path fill=\"#54b94e\" d=\"M24 1Q0 30 24 44 48 30 24 1\"/><path fill=\"#188a47\" d=\"M24 1q24 29 0 43Z\"/><path stroke=\"#bedca3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1\" fill=\"none\" d=\"M24 46V20\"/>", "Adminer": "<circle fill=\"#345267\" cx=\"24\" cy=\"24\" r=\"21\"/><text x=\"24\" y=\"31\" text-anchor=\"middle\" fill=\"#b4eff6\" font-family=\"Arial,sans-serif\" font-weight=\"bold\" font-size=\"26\">A</text><path stroke=\"#f2995e\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3\" fill=\"none\" d=\"M13 36h22\"/>", "phpMyAdmin": "<path fill=\"#96b2cd\" d=\"M3 33h42l-8 7H11ZM22 4v26H6Z\"/><path fill=\"#ffa448\" d=\"M25 6q16 14 17 24H25Z\"/>", "pgAdmin 4": "<path fill=\"#3779aa\" d=\"M23 6Q-7-3 7 32q4 10 11 1l3 1-8 4q6 5 13 0 5 17 9-4 13 1 5-5Q55 0 30 6Z\"/><path stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.7\" fill=\"none\" d=\"M12 36Q4 8 22 7q9-2 15 10-9-3-6 10l1 10q-1 10-6 6l-2-14q-11 6-11-4t11-8v12m11 4 5-3M19 20h1m14 0h1\"/><circle fill=\"#58c6bc\" cx=\"38\" cy=\"37\" r=\"9\"/><text x=\"34\" y=\"42\" fill=\"#10334a\" font-size=\"14\" font-weight=\"bold\">4</text>", "Vaultwarden": "<path fill=\"#b2c0ce\" d=\"M4 6 24 2l20 4q1 30-20 40Q3 36 4 6\"/><circle fill=\"#233143\" cx=\"24\" cy=\"24\" r=\"12\"/><path stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3\" fill=\"none\" d=\"M24 15v18m-8-14 16 10m-16 0 16-10\"/>", "Tailscale": "<circle fill=\"#687481\" cx=\"10\" cy=\"10\" r=\"5\"/><circle fill=\"#687481\" cx=\"24\" cy=\"10\" r=\"5\"/><circle fill=\"#687481\" cx=\"38\" cy=\"10\" r=\"5\"/><circle fill=\"#fff\" cx=\"10\" cy=\"24\" r=\"5\"/><circle fill=\"#fff\" cx=\"24\" cy=\"24\" r=\"5\"/><circle fill=\"#fff\" cx=\"38\" cy=\"24\" r=\"5\"/><circle fill=\"#687481\" cx=\"10\" cy=\"38\" r=\"5\"/><circle fill=\"#fff\" cx=\"24\" cy=\"38\" r=\"5\"/><circle fill=\"#687481\" cx=\"38\" cy=\"38\" r=\"5\"/>", "WireGuard": "<circle fill=\"#bd2335\" cx=\"24\" cy=\"24\" r=\"21\"/><path stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3.5\" fill=\"none\" d=\"M26 41C-6 29 17 4 33 15S20 39 17 25q0-10 13-15l-3-4m3 4 8 1-5 4\"/>", "Nginx Proxy Manager": "<path fill=\"#ff8956\" d=\"M24 1 44 12v24.1L24 47 4 36V12Z\"/><path fill=\"#cb407d\" d=\"M24 24 44 12v24.1L24 47Z\"/><path fill=\"#e85854\" d=\"M24 24 4 12v24.1l20 11Z\"/><path stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3\" fill=\"none\" d=\"M14 30V17l20 14V18\"/>", "Pi-hole": "<path fill=\"#7abd4d\" d=\"M24 16Q10 16 8 3q15-1 16 13Q27 1 41 3q-3 13-17 13\"/><circle fill=\"#ee3848\" cx=\"24\" cy=\"30\" r=\"14\"/><path stroke=\"#952634\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3\" fill=\"none\" d=\"M13 38l22-17\"/>", "Qucloud": "<path fill=\"#527bd0\" d=\"M12 40a11 11 0 0 1-2-22 15 15 0 0 1 29 3 10 10 0 0 1-2 19Z\"/><text x=\"24\" y=\"31\" text-anchor=\"middle\" fill=\"#fff\" font-family=\"Arial,sans-serif\" font-weight=\"bold\" font-size=\"21\">Q</text>"},nav={"aplikasi": "<svg width=\"26\" height=\"26\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"url(#menu-aplikasi)\">\n                    <defs>\n                      <linearGradient id=\"menu-aplikasi\" x1=\"0\" y1=\"0\" x2=\".25\" y2=\"1\">\n                        <stop stop-color=\"#ff94c2\"/>\n                        <stop offset=\"1\" stop-color=\"#cb3685\"/>\n                      </linearGradient>\n                    </defs>\n                    <rect x=\"6\" y=\"6\" width=\"23\" height=\"23\" rx=\"6\"/>\n                    <rect x=\"35\" y=\"6\" width=\"23\" height=\"23\" rx=\"6\" opacity=\".78\"/>\n                    <rect x=\"6\" y=\"35\" width=\"23\" height=\"23\" rx=\"6\" opacity=\".8\"/>\n                    <path d=\"M46.5 37v19M37 46.5h19\" stroke=\"#ef71ae\" stroke-width=\"6.5\" stroke-linecap=\"round\"/>\n                  </svg>", "container": "<svg width=\"26\" height=\"26\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"url(#menu-container)\">\n                    <defs>\n                      <linearGradient id=\"menu-container\" x1=\"0\" y1=\"0\" x2=\".25\" y2=\"1\">\n                        <stop stop-color=\"#73eee3\"/>\n                        <stop offset=\"1\" stop-color=\"#1197ad\"/>\n                      </linearGradient>\n                    </defs>\n                    <path d=\"M29 4q3-1.5 6 0L56 15q3 1.5 3 5v24q0 3-3 5L35 60q-3 1.5-6 0L8 49q-3-2-3-5V20q0-3.5 3-5Z\"/>\n                    <path d=\"M32 31 59 17v30L32 61Z\" fill=\"#0a5974\" opacity=\".45\"/>\n                    <path d=\"m6 17 26 14 26-14M32 31v29M19 9.5l26.5 14v11\" fill=\"none\" stroke=\"#e1ffff\" stroke-linejoin=\"round\" stroke-width=\"3\" opacity=\".9\"/>\n                  </svg>", "database": "<svg width=\"26\" height=\"26\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"url(#menu-database)\">\n                    <defs>\n                      <linearGradient id=\"menu-database\" x1=\"0\" y1=\"0\" x2=\".25\" y2=\"1\">\n                        <stop stop-color=\"#93c9ff\"/>\n                        <stop offset=\"1\" stop-color=\"#3872ed\"/>\n                      </linearGradient>\n                    </defs>\n                    <path d=\"M8 15h48v34c0 14-48 14-48 0z\"/>\n                    <ellipse cx=\"32\" cy=\"15\" rx=\"24\" ry=\"10\" fill=\"#93c8ff\"/>\n                    <path d=\"M8 15c0 14 48 14 48 0M8 32c0 14 48 14 48 0\" stroke=\"#e2f4ff\" stroke-width=\"3\" fill=\"none\"/>\n                    <path d=\"M17 30v1m0 16v1\" stroke=\"#fff\" stroke-width=\"3.6\" stroke-linecap=\"round\"/>\n                  </svg>", "file": "<svg width=\"26\" height=\"26\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"url(#menu-file)\">\n                    <defs>\n                      <linearGradient id=\"menu-file\" x1=\"0\" y1=\"0\" x2=\".25\" y2=\"1\">\n                        <stop stop-color=\"#98dbff\"/>\n                        <stop offset=\"1\" stop-color=\"#378cda\"/>\n                      </linearGradient>\n                    </defs>\n                    <path d=\"M4 17q0-7 7-7h13q3 0 5 2l5 5h19q7 0 7 7v24q0 7-7 7H11q-7 0-7-7Z\" fill=\"#327abd\"/>\n                    <rect x=\"9\" y=\"21\" width=\"46\" height=\"21\" rx=\"3\" fill=\"#e7f6ff\"/>\n                    <rect x=\"4\" y=\"25\" width=\"56\" height=\"31\" rx=\"6\"/>\n                  </svg>", "terminal": "<svg width=\"26\" height=\"26\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"url(#menu-terminal)\">\n                    <defs>\n                      <linearGradient id=\"menu-terminal\" x1=\"0\" y1=\"0\" x2=\".25\" y2=\"1\">\n                        <stop stop-color=\"#9aaac8\"/>\n                        <stop offset=\"1\" stop-color=\"#475974\"/>\n                      </linearGradient>\n                    </defs>\n                    <rect x=\"3\" y=\"9\" width=\"58\" height=\"46\" rx=\"8\"/>\n                    <rect x=\"6\" y=\"12\" width=\"52\" height=\"40\" rx=\"5\" fill=\"#202c41\"/>\n                    <path d=\"m16 22 10 10-10 10m16-1h14\" stroke=\"#d7efff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>\n                  </svg>", "storage": "<svg width=\"26\" height=\"26\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"url(#menu-storage)\">\n                    <defs>\n                      <linearGradient id=\"menu-storage\" x1=\"0\" y1=\"0\" x2=\".25\" y2=\"1\">\n                        <stop stop-color=\"#c3a5ff\"/>\n                        <stop offset=\"1\" stop-color=\"#7654d6\"/>\n                      </linearGradient>\n                    </defs>\n                    <path d=\"M9 13q1-6 7-6h32q6 0 7 6l5 29H4Z\"/>\n                    <rect x=\"4\" y=\"33\" width=\"56\" height=\"24\" rx=\"6\" fill=\"#7152c9\"/>\n                    <rect x=\"8\" y=\"37\" width=\"48\" height=\"16\" rx=\"4\" fill=\"#433784\"/>\n                    <path d=\"M16 45h13\" stroke=\"#d6c7ff\" stroke-linecap=\"round\" stroke-width=\"3.5\"/>\n                    <circle cx=\"48\" cy=\"45\" r=\"3\" fill=\"#88f8cc\"/>\n                  </svg>", "backup": "<svg width=\"26\" height=\"26\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"url(#menu-backup)\">\n                    <defs>\n                      <linearGradient id=\"menu-backup\" x1=\"0\" y1=\"0\" x2=\".25\" y2=\"1\">\n                        <stop stop-color=\"#89ecc8\"/>\n                        <stop offset=\"1\" stop-color=\"#1fa87f\"/>\n                      </linearGradient>\n                    </defs>\n                    <path d=\"M16 17A23 23 0 1 1 9.5 37\" stroke=\"url(#menu-backup)\" stroke-width=\"8\" stroke-linecap=\"round\" fill=\"none\"/>\n                    <path d=\"m4 10 23 11-22 6Z\" fill=\"#74e3b6\" stroke=\"#74e3b6\" stroke-width=\"3\" stroke-linejoin=\"round\"/>\n                    <path d=\"M32 20v13l9 5\" fill=\"none\" stroke=\"#51c99e\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n                  </svg>", "pengaturan": "<svg width=\"26\" height=\"26\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" fill=\"url(#menu-pengaturan)\">\n                    <defs>\n                      <linearGradient id=\"menu-pengaturan\" x1=\"0\" y1=\"0\" x2=\".25\" y2=\"1\">\n                        <stop stop-color=\"#d2dfef\"/>\n                        <stop offset=\"1\" stop-color=\"#7087a8\"/>\n                      </linearGradient>\n                    </defs>\n                    <path d=\"M26 4h12l2 7 5 3 7-2 6 10-5 6v8l5 6-6 10-7-2-5 3-2 7H26l-2-7-5-3-7 2-6-10 5-6v-8l-5-6 6-10 7 2 5-3Z M32 20a12 12 0 1 0 .01 0Z\" fill-rule=\"evenodd\" stroke-linejoin=\"round\"/>\n                    <circle cx=\"32\" cy=\"32\" r=\"12.5\" fill=\"none\" stroke=\"#637b9f\" stroke-width=\"3\"/>\n                  </svg>"};
+const svg=(path,n=19)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+const paths={
+ detail:'M3 4h18v16H3zM3 9h18M9 9v11',
+ log:'M4 5h16M4 12h16M4 19h11',
+ terminal:'m4 5 7 7-7 7m9 0h7',
+ restart:'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+ stop:'M5 5h14v14H5z',run:'M6 4l13 8-13 8z',
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+ cpu:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+ ram:'M2 6h20v11H2zM6 10v3m4-3v3m4-3v3m4-3v3M6 17v2m4-2v2m4-2v2m4-2v2',
+ order:'M3 6h12M3 11h9M3 16h5M18 5v15m-4-4 4 4 4-4',
+ az:'M3 6h12M3 11h9M3 16h5M18 5v15m-4-4 4 4 4-4',
+ za:'M3 6h5M3 11h9M3 16h12M18 20V5m-4 4 4-4 4 4',
+ gear:'M3 7h4m6 0h8M3 17h9m6 0h3M13 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+};
+Object.assign(paths,{plus:'M12 5v14M5 12h14',down:'M6 9l6 6 6-6',back:'M20 12H4m7-7-7 7 7 7',next:'M9 6l6 6-6 6',check:'m4 12 5 5L20 6',db:'M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0',link:'M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',test:'M2 12h5l3-9 4 18 3-9h5',box:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10',user:'M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21a8 6 0 0 1 16 0',eye:'M2 12Q12-4 22 12 12 28 2 12M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',copy:'M9 9h12v12H9zM5 15H3V3h12v2',delete:'M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7',file:'M5 2h10l4 4v16H5zM14 2v5h5M9 12h6m-6 4h4',imp:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',exp:'M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5',key:'M11 13a5 5 0 1 1-2-2l9-9h4v4h-3v3h-3z',info:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v5m0-9v.5',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6'})
+marks.SQLite='<path fill="#52b5e9" d="M5 8q0-4 4-4h25L19 43H5z"/><path fill="#1275b9" d="M5 33l19-5-5 15H5z"/><path fill="#abdfff" d="M14 45Q19 8 43 2L37 17l-9 4h7L22 32l-3-5 1 8z"/><path stroke="#12304e" stroke-width="2" fill="none" d="M13 46Q22 17 42 3"/>'
+const $=s=>document.querySelector(s),root=$('#launch'),e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),i=(k,n=17)=>svg(paths[k],n),art=k=>'<span class="aico"><svg width="100%" height="100%" viewBox="0 0 48 48" aria-hidden="true">'+marks[k]+'</svg></span>'
+let acts=[],retired=0,back,keyboard=false,menu,anchor,timer,firstAction
+const b=(t,f,c='',a='')=>'<button type="button" data-a="'+(acts.push(f)-1)+'" class="'+c+'" '+a+'>'+t+'</button>', link=(t,f,k='next',danger=false)=>b(i(k)+e(t),f,'rowLink '+(danger?'badlink':'')),txt=t=>'<p class="hint">'+e(t)+'</p>',line=(t,v)=>'<div class="line"><small>'+e(t)+'</small><span>'+e(v)+'</span></div>',group=s=>'<div class="group">'+s+'</div>',fields=s=>'<div class="fields">'+s+'</div>',field=(id,t,v='',ph='',type='text')=>'<label>'+e(t)+'<input autocomplete="off" autocapitalize="none" spellcheck="false" id="'+id+'" type="'+type+'" value="'+e(v)+'" placeholder="'+e(ph)+'"></label>',val=id=>$('#'+id).value.trim(),vis=(sel)=>{let x=$(sel);if(x)x.focus({preventScroll:true})}
+function toast(t){let x=$('#fleetNotice');x.textContent=t;clearTimeout(timer);timer=setTimeout(()=>x.textContent='',2700)}
+function err(t){let x=$('#err');x.textContent=t;x.scrollIntoView({block:'nearest'})}
+function closeMenu(f=false){if(menu){menu.remove();menu=null;anchor.setAttribute('aria-expanded','false');if(f)anchor.focus({preventScroll:true});anchor=null}}
+function drop(t,items,c='',label=''){return b(t,x=>openMenu(x,items),c,'aria-haspopup="menu" aria-expanded="false" '+(label?'aria-label="'+e(label)+'"':''))}
+function openMenu(x,items){
+ if(menu&&anchor===x)return closeMenu(true)
+ closeMenu();anchor=x;x.setAttribute('aria-expanded','true')
+ menu=document.createElement('div');menu.className='dropList';menu.setAttribute('role','menu')
+ menu.innerHTML=items.filter(Boolean).map(([t,k,f,on])=>b((k?i(k):'')+e(t)+(on?'<span class="check">'+i('check')+'</span>':''),()=>{closeMenu(true);f()},k==='delete'?'warn':'',on==null?'role="menuitem"':'role="menuitemradio" aria-checked="'+on+'"')).join('')
+ root.append(menu)
+ let r=x.getBoundingClientRect(),w=innerWidth,h=innerHeight,above=r.top-12,below=h-r.bottom-12
+ if(x.classList.contains('policyButton'))menu.style.width=r.width+'px'
+ let up=below<menu.offsetHeight&&above>below
+ menu.style.maxHeight=Math.max(90,up?above:below)+'px'
+ menu.style.left=Math.max(8,Math.min(w-menu.offsetWidth-8,r.right-menu.offsetWidth))+'px'
+ menu.style.top=Math.max(5,up?r.top-menu.offsetHeight-5:r.bottom+5)+'px'
+ let choice=menu.querySelector('[aria-checked=true]')||menu.firstElementChild;if(keyboard)choice.focus();else if(choice.offsetTop>menu.clientHeight-44)menu.scrollTop=choice.offsetTop-44
+}
+function pick(t,v,opts,fn){return '<div class="policyLabel">'+e(t)+drop(e(v)+i('down'),opts.map(o=>[o,null,()=>fn(o),o===v]),'policyButton',t+' · '+v)+'</div>'}
+root.onclick=ev=>{let x=ev.target.closest('[data-a]');if(x&&acts[x.dataset.a])acts[x.dataset.a](x)}
+document.addEventListener('pointerdown',ev=>{keyboard=false;document.documentElement.toggleAttribute('data-hl-mouse',ev.pointerType==='mouse');document.documentElement.setAttribute('data-hl-touch','');if(menu&&!menu.contains(ev.target)&&!anchor.contains(ev.target))closeMenu()})
+document.addEventListener('pointermove',ev=>document.documentElement.toggleAttribute('data-hl-mouse',ev.pointerType==='mouse'))
+document.addEventListener('keydown',ev=>{
+ keyboard=true;document.documentElement.removeAttribute('data-hl-touch')
+ let k=ev.key,x=document.activeElement
+ if(k==='Escape'){ev.preventDefault();return menu?closeMenu(true):back()}
+ if(menu){
+ if(k==='Tab')return closeMenu(true)
+ let all=[...menu.children],j=all.indexOf(x)
+ if(['ArrowDown','ArrowUp','Home','End'].includes(k)){ev.preventDefault();all[k==='Home'?0:k==='End'?all.length-1:(j+(k==='ArrowDown'?1:-1)+all.length)%all.length].focus()}
+ }else if(k==='ArrowDown'&&x.hasAttribute('aria-haspopup')){ev.preventDefault();x.click()}
+ else if(k==='Enter'&&x.tagName==='INPUT'&&$('.foot .cta')){ev.preventDefault();$('.foot .cta').click()}
+})
+window.addEventListener('resize',()=>closeMenu(true))
+function page(title,body,prev,action='',foot='',icon=''){
+ closeMenu();if(retired<acts.length)acts.fill(null,0,retired);back=prev;document.title=title+' · Home Labs'
+ root.className=foot?'setup':'panel'
+ root.innerHTML='<header class="bar"><div class="wrap flex">'+b(i('back',21),prev,'','aria-label="Kembali"')+'<h2 class="fleetTitle" tabindex="-1">'+icon+e(title)+'</h2><span class="pill push">Demo</span>'+action+'</div></header><div class="body"><div class="wrap">'+body+'<p class="bad" id="err" role="alert"></p></div></div>'+(foot?'<div class="foot"><div class="wrap flex">'+foot+'</div></div>':'')+'<div id="fleetNotice" role="status"></div>'
+ retired=acts.length;$('.body').onscroll=()=>closeMenu();vis('h2')
+}
+function form(title,sub,content,prev,go,fn,danger=false,k=S.k){
+ page(title,'<div class="hero flex">'+art(k)+'<div><h1>'+e(sub)+'</h1><small>'+e(title==='Instal mesin'||title==='Hubungkan server'?k:k===S.k?S.name:k)+' · Simulasi</small></div></div>'+content,prev,'',b('Batal',prev,'secondary')+b(e(go),fn,danger?'danger':'cta'))
+}
+const kinds=['MariaDB','MySQL','PostgreSQL','MongoDB','Redis','SQLite'],ports=[3306,3306,5432,27017,6379],states=['Perlu koneksi','Terhubung','Terputus','Tersedia'],rights=['Baca saja','Baca dan tulis','Kelola database ini','Kustom'],docker='Internal Docker',dir='/HOME/database/',names=a=>a.map(d=>d.name),isSame=(a,b)=>a.toLowerCase()===b.toLowerCase(),has=(a,n)=>a.some(d=>isSame(d.name,n)),valid=n=>/^[a-zA-Z_][a-zA-Z0-9_-]{0,39}$/.test(n),db=(name,size,owner='Home Labs',extra='')=>({name,size,owner,extra,users:[]})
+function engine(idx,status,list=[],name=kinds[idx],owner='Home Labs'){
+ let k=kinds[idx],host=name.toLowerCase().replace(/ /g,'-'),port=ports[idx]
+ return {idx,k,name,status,list,owner,port,host,manager:'db_admin',path:dir+name+'/',routes:idx===5?{}:{[docker]:[host,port]},accounts:[],running:true}
+}
+let servers=[engine(0,1,[db('wordpress','84 MB','WordPress'),db('gitea','36 MB','Gitea')]),engine(1,0),engine(2,1,[db('immich','1,2 GB','Immich','public'),db('paperless','128 MB','Paperless-ngx','public')]),engine(3,2,[db('media','18 MB','Home Labs','assets')]),engine(4,1,[db('cache:home','2 KB'),db('session:demo','512 B')]),engine(5,3,[db('website.db','4,2 MB','Home Labs','pages, settings'),db('catalog.db','860 KB','Home Labs','items')]),engine(0,1,[db('nextcloud','342 MB','Nextcloud')],'Nextcloud DB','Nextcloud')]
+let S=servers[0],filter=0,sort=0,term='',position=0,focusId='',tab=0,backupList=[],tools=['Adminer','pgAdmin 4']
+Object.assign(S.routes,{LAN:['192.168.1.24',3307],Tailscale:['100.80.0.24',3307],Eksternal:['db.example.com',13306]})
+servers[6].path='/HOME/Nextcloud/data/db/'
+for(let s of servers)if(s.idx!==5)for(let d of s.list){let u={name:d.name.split(':')[0]+'_user',scope:s.idx===3?'admin':docker};s.accounts.push(u);d.users.push({u,right:s.idx===3?'readWrite':rights[1]})}
+const sqlite=()=>S.idx===5,redis=()=>S.idx===4,mongo=()=>S.idx===3,pg=()=>S.idx===2,unit=()=>sqlite()?'berkas':redis()?'key':'database',userLabel=()=>redis()?'ACL':pg()?'Role':'Pengguna',health=s=>'<span class="health '+['wait','live','fail','file'][s.status]+'">'+states[s.status]+'</span>',more=(t,opts)=>drop('<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="12" cy="19" r="1.75"/></svg>',opts,'more','Menu '+t),symbol=k=>'<span class="symbol">'+i(k,22)+'</span>',row=(icon,n,desc,fn,tail='',opts=null,attr='')=>'<div class="unitLine">'+b(icon+'<span><strong>'+e(n)+'</strong><small class="desc">'+e(desc)+'</small></span>'+tail,fn,'job statusRow',attr)+(opts?more(n,opts):'')+'</div>',tabs=(a,j,cb)=>'<nav class="subnav">'+a.map((t,k)=>b(t,()=>cb(k),'','aria-pressed="'+(k===j)+'"')).join('')+'</nav>'
+function main(){
+ acts=[];retired=0;let opts=['Bawaan','Nama A–Z','Nama Z–A','Jumlah terbanyak','Terbaru']
+ let add=drop(i('plus')+'Tambah',[['Instal mesin','box',catalog],['Hubungkan server','link',detect],['Buat SQLite','file',()=>{S=servers[5];makeFile(main)}]],'add')
+ let search='<div class="lookup"><label>'+i('search',19)+'<input type="search" id="find" aria-label="Cari database" placeholder="Cari database" autocomplete="off" value="'+e(term)+'"></label>'+drop(i('order')+'<b id="orderLabel">'+['Urutan','A–Z','Z–A','Jumlah','Terbaru'][sort]+'</b>'+i('down',15),opts.map((t,j)=>[t,['order','az','za','db','clock'][j],()=>{sort=j;position=0;main();if(keyboard)vis('#sortFleet')},j===sort]),'sort','Urutan')+'</div>'
+ page('Database','<div class="fleet">'+search+'<div id="filters"></div><div id="rows"></div><div class="fleetFoot"><small id="total" role="status"></small>'+b('Deteksi mesin '+i('next',15),detect)+'</div></div>',dashboard,add,'',nav.database)
+ $('.add').id='toApps';$('.sort').id='sortFleet';firstAction=acts.length
+ $('#find').oninput=ev=>{term=ev.target.value;position=0;draw();$('.body').scrollTop=0};draw();$('.body').scrollTop=position
+ if(keyboard&&focusId)vis('[data-index="'+focusId+'"]')
+}
+function draw(){
+ acts.length=firstAction
+ let a=servers.filter(s=>[s.name,s.k,s.owner,...names(s.list)].join(' ').toLowerCase().includes(term.toLowerCase().trim()))
+ $('#filters').innerHTML=tabs(['Semua','Terhubung','Terputus'].map((n,j)=>n+'<span>'+a.filter(s=>!j||s.status===j).length+'</span>'),filter,j=>{filter=j;position=0;draw();$('.body').scrollTop=0;if(keyboard)vis('[aria-pressed=true]')})
+ a=a.filter(s=>!filter||s.status===filter)
+ if(sort===4)a.reverse()
+ else if(sort)a.sort((x,y)=>sort===3?(y.status?y.list.length:-1)-(x.status?x.list.length:-1):x.name.localeCompare(y.name)*(sort===1?1:-1))
+ $('#rows').innerHTML=a.map(s=>{
+ let j=servers.indexOf(s),count=s.status===0?'':s.list.length+' '+(s.idx===5?'berkas':s.idx===4?'key':'database'),desc=s.owner!=='Home Labs'?s.k:s.external?'Eksternal':s.idx===5?'Lokal':s.status===0?'Terdeteksi':'Docker'
+ let use=f=>()=>{S=s;position=$('.body').scrollTop;focusId=String(j);f()}
+ return row(art(s.k),s.name,desc+(count?' · '+count:''),use(()=>detail(0)),health(s),[['Kelola','detail',use(()=>detail(0))],s.idx!==5&&['Informasi koneksi','link',use(()=>detail(2))],s.idx!==5&&['Uji koneksi','test',use(()=>testScreen(main))],s.idx!==5&&!s.external&&['Buka Container','box',use(()=>container(main))],['Pengaturan','gear',use(()=>detail(3))]],'data-index="'+j+'"')
+ }).join('')||'<div class="noResult">Tidak ada hasil yang cocok.'+b('Hapus filter',()=>{filter=0;term='';main()},'link')+'</div>'
+ $('#total').textContent=a.length+' dari '+servers.length+' sumber'
+}
+function dashboard(){
+ let labels=['Aplikasi','Container','Database','Files','Terminal','Storage','Backup','Pengaturan']
+ page('Home Labs','<div class="section"><h3>Manajemen Server</h3><div class="pg">'+Object.keys(nav).map((k,j)=>b(nav[k]+labels[j],[catalog,()=>containerList(),main,null,null,null,()=>backups(dashboard)][j]||(()=>toast('Di luar demo Database')))).join('')+'</div></div>'+txt('Pratinjau navigasi Dashboard · Pilih Database untuk kembali.'),main)
+}
+function catalog(){
+ page('Aplikasi','<div class="fleet"><div class="panelbar"><h3>Database</h3><small>Katalog</small></div>'+kinds.slice(0,5).concat(['Adminer','phpMyAdmin','pgAdmin 4']).map((k,j)=>{
+ let done=j>4&&tools.includes(k)
+ return row(art(k),k,j<5?'Mesin database':'Alat pengelola',()=>done?tool(k,catalog):install(j,k),'<span class="'+(done?'good':'link')+'">'+(done?'✓ Terpasang':'+ Pasang')+'</span>')
+ }).join('')+'</div>'+link('Pilih database untuk Gitea',template,'link'),main,'','',nav.aplikasi)
+}
+function template(){
+ const possible=servers.filter(s=>s.idx<3&&s.owner==='Home Labs'&&s.status===1)
+ function show(ext){
+ let group=possible.filter(s=>!!s.external===ext)
+ return group.map(s=>row(art(s.k),s.name,s.k+' · '+s.host,()=>{S=s;wizard(null,'Gitea')})).join('')||txt('Belum ada profil kompatibel yang terhubung.')
+ }
+ page('Database aplikasi','<div class="fleet"><div class="hero flex">'+art('Gitea')+'<div><h1>Gitea</h1><small>Contoh templat · Instalasi kedua</small></div></div>'+txt('Pilih satu mesin. Database dan akun khusus aplikasi dibuat setelah konfirmasi.')+'<h3>Gunakan mesin yang ada</h3>'+show(false)+'<div class="section"><h3>Mesin terpisah</h3>'+link('Pasang mesin baru',catalog,'plus')+'</div><div class="section"><h3>Server eksternal</h3>'+show(true)+link('Hubungkan server eksternal',()=>connect(template,true),'link')+'</div></div>',catalog)
+}
+function install(j,k){
+ let n=k,num=1;while(has(servers,n))n=k+'-'+(++num)
+ form('Instal mesin',k,(j<5?field('name','Nama instalasi',n):'')+txt('Lokasi instalasi')+'<div class="path" id="path">'+(j<5?dir+n:'/HOME/'+k)+'/</div>'+txt('Simulasi pemasangan di Aplikasi. Port publik tetap tertutup.'),catalog,'Pasang',()=>{
+ if(j>=5){tools.push(k);catalog();return toast(k+' terpasang')}
+ let name=val('name');if(!valid(name)||has(servers,name)||['sqlite','database'].includes(name.toLowerCase()))return err('Nama tidak valid atau sudah dipakai.')
+ S=engine(j,0,[],name);servers.push(S);detail(0);toast('Mesin terdeteksi')
+ },false,k)
+ if(j<5)$('#name').oninput=()=>$('#path').textContent=valid(val('name'))?dir+val('name')+'/':'Nama tidak valid'
+}
+function detect(){
+ page('Hubungkan server','<div class="fleet"><div class="panelbar"><h3>Mesin terdeteksi</h3>'+b(i('restart')+'Deteksi ulang',()=>{detect();toast('Registri instalasi diperbarui')},'link')+'</div>'+servers.filter(s=>s.idx!==5&&!s.external).sort((a,b)=>a.status-b.status).map(s=>row(art(s.k),s.name,s.running?'Container berjalan':'Container berhenti',()=>{S=s;connect(detect)},health(s))).join('')+'</div>'+link('Server eksternal',()=>connect(detect,true),'plus'),main)
+}
+function containerList(){
+ page('Container','<div class="fleet">'+servers.filter(s=>s.idx!==5&&!s.external).map(s=>row(art(s.k),s.name,s.k,()=>{S=s;container(containerList)},'<span class="health '+(s.running?'live':'')+'">'+(s.running?'Berjalan':'Berhenti')+'</span>')).join('')+'</div>',dashboard,'','',nav.container)
+}
+function container(prev){
+ page('Container',hero()+line('Proses',S.running?'Berjalan':'Berhenti')+line('Instalasi',S.name)+line('Folder',S.path)+link(S.running?'Hentikan container':'Jalankan container',()=>{S.running=!S.running;if(!S.running&&S.status===1)S.status=2;container(prev)},S.running?'stop':'run')+link('Buka Database',()=>detail(0),'db')+txt('Simulasi kontrol proses. Uji kembali koneksi setelah menjalankan container.'),prev,'','',nav.container)
+}
+function tool(k,prev){page(k,'<div class="hero flex">'+art(k)+'<div><h1>'+e(k)+'</h1><small>Alat terpasang</small></div></div>'+line('Target',S.name)+txt('Dalam produksi, alat ini dibuka secara terpisah. Demo offline tidak membuka layanan lain.')+link('Kembali',prev,'back'),prev)}
+function pw(v='',gen=true){
+ return '<div><label for="pw">Password demo</label><div class="pw"><input type="password" autocomplete="new-password" id="pw" placeholder="Gunakan data fiktif" value="'+e(v)+'">'+b(i('eye',19),x=>{let p=$('#pw');p.type=p.type==='text'?'password':'text';x.setAttribute('aria-label',p.type==='text'?'Sembunyikan password':'Tampilkan password');x.innerHTML=i('eye',19)},'','aria-label="Tampilkan password"')+'</div>'+ (gen?group(b(i('restart')+'Buat password',()=>{$('#pw').value=generate();toast('Password baru dibuat')},'link')+b(i('copy')+'Salin',()=>$('#pw').value?copy($('#pw').value):err('Isi password dulu.'),'link')):'')+'</div>'
+}
+function generate(){return Array.from(crypto.getRandomValues(new Uint8Array(20)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789_-!@#$%'[n%64]).join('')}
+async function copy(t){
+ try{await navigator.clipboard.writeText(t);toast('Disalin')}catch{
+ let x=document.createElement('textarea');x.value=t;x.style='position:fixed;left:0;top:0;opacity:0';root.append(x);x.select()
+ let ok=false;try{ok=document.execCommand('copy')}catch{}x.remove()
+ if(ok)toast('Disalin');else{let node=$('pre');if(node){let range=document.createRange();range.selectNodeContents(node);getSelection().removeAllRanges();getSelection().addRange(range)}toast('Salin manual dengan tekan lama pada teks.')}
+ }}
+function connect(prev,external=false){
+ let obj=external?engine(0,0,[],'MariaDB eksternal'):S
+ let k=obj.k,n=obj.name,h=external?'db.example.com':obj.host,p=obj.port,u=obj.manager,fail=false,temp='demo_only'
+ function show(){
+ form('Hubungkan server',external?'Server eksternal':obj.name,fields((external?pick('Mesin',k,kinds.slice(0,5),v=>{save();k=v;p=ports[kinds.indexOf(k)];n=k+' eksternal';show()})+field('name','Nama profil',n):'')+'<div class="pair">'+field('host','Host',h)+field('port','Port',p)+'</div>'+field('admin','Akun pengelola mesin',u)+pw(temp,false)+txt('Akun ini berbeda dari akun Home Labs dan akun aplikasi. Gunakan data demo saja.')+scenario(fail,()=>{fail=!fail;save();show()})+'<div id="result" role="status"></div>'+b(i('test')+'Uji koneksi',run,'secondary')),prev,'Hubungkan',()=>{
+ if(!run())return
+ if(external){obj=engine(kinds.indexOf(k),1,[],n);obj.external=true;obj.path='';obj.routes={};servers.push(obj)}
+ temp='';obj.name=n;obj.manager=u;obj.host=h;obj.port=+p;obj.routes[obj.external?'Eksternal':docker]=[h,+p];obj.status=1;S=obj;detail(0);toast('Profil terhubung')
+ },false,k)
+ function save(){temp=$('#pw').value;h=val('host');p=val('port');u=val('admin');if(external)n=val('name')}
+ function run(){
+ save();$('#result').textContent='';$('#err').textContent=''
+ if(external&&(!n||has(servers,n)))return err('Nama profil kosong atau sudah digunakan.')
+ if(!/^[a-z0-9.-]+$/i.test(h)||!/^\d+$/.test(p)||+p<1||+p>65535||!u||!$('#pw').value)return err('Periksa host, port, username dan password.')
+ if(!obj.running&&!external)return err('Container berhenti. Jalankan dari menu Container.')
+ if(fail||val('pw')==='gagal')return err('Autentikasi gagal. Periksa akun pengelola dan coba lagi.')
+ $('#result').innerHTML='<span class="good">✓ Uji koneksi berhasil</span>';return true
+ }
+ $('.body').oninput=()=>$('#result').textContent=''
+ }
+ show()
+}
+function scenario(f,fn){return b(i(f?'check':'test')+'Simulasikan kegagalan',fn,'opt','aria-pressed="'+f+'"')}
+function testScreen(prev){
+ if(!S.status)return connect(prev)
+ let fail=S.status===2
+ function show(){
+ page('Uji koneksi',hero()+line('Host',S.host)+line('Port',S.port)+line('Pengelola',S.manager)+txt('Koneksi profil · Simulasi offline')+group(scenario(fail,()=>{fail=!fail;show()})+b(i('test')+'Uji koneksi',()=>{S.status=fail||!S.running?2:1;$('#result').innerHTML=S.status===1?'<p class="good">✓ Terhubung</p>':'<p class="bad">Koneksi gagal. '+(S.running?'Periksa profil atau matikan simulasi kegagalan.':'Container berhenti.')+'</p>'},'cta'))+'<div id="result" role="status"></div>'+link('Ubah profil',()=>connect(prev),'gear')+link('Selesai',prev,'check'),prev)
+ }show()
+}
+function hero(){return '<div class="hero flex">'+art(S.k)+'<div><h1>'+e(S.name)+'</h1><small>'+e(S.owner!=='Home Labs'?S.owner+' · '+S.k:sqlite()?'Berkas lokal':S.external?S.k+' · Eksternal':S.k+' · Docker')+'</small></div>'+health(S)+'</div>'}
+function detail(j=tab,d=null){
+ tab=j;let t=sqlite()?['Database','Pengaturan']:['Database',userLabel(),'Koneksi','Pengaturan']
+ let body=hero()+tabs(t,sqlite()&&j===3?1:j,z=>{detail(sqlite()&&z===1?3:z);if(keyboard)vis('[aria-pressed=true]')})
+ if(j===3)body+=settings()
+ else if(S.status<1||S.status===2)body+=txt(!S.status?'Mesin terdeteksi. Hubungkan akun pengelola untuk melihat data.':'Koneksi terputus. Periksa profil dan proses container.')+group(b('Hubungkan',()=>connect(()=>detail(j)),'cta')+(S.status?b('Uji koneksi',()=>testScreen(()=>detail(j)),'link'):''))
+ else if(j===0)body+=records()
+ else if(j===1)body+=users(d)
+ else body+=connection(d)
+ page('Detail database','<div class="unitDetail">'+body+'</div>',main)
+}
+function settings(){
+ let prev=()=>detail(3)
+ return line('Mesin',S.k)+line('Pemilik',S.owner)+line('Lokasi',S.path||'Eksternal · profil saja')+(sqlite()?txt('Berkas lokal tanpa container. Data bawaan tetap di folder aplikasi.'):line('Akun pengelola',S.status?S.manager:'Belum terhubung')+link(S.status?'Ubah profil':'Hubungkan',()=>connect(prev),'gear')+(!S.external?link('Buka Container',()=>container(prev),'box'):'')+tools.filter(k=>k==='Adminer'?S.idx<3:k==='phpMyAdmin'?S.idx<2:pg()).map(k=>link('Buka '+k,()=>tool(k,prev),'next')).join('')+(S.status?link('Putuskan profil',()=>confirmName('Putuskan profil',S.name,'Koneksi dilepas. Database dan berkas tetap tersimpan.',prev,()=>{S.status=0;S.manager='db_admin';if(S.external)servers.splice(servers.indexOf(S),1);main();toast('Profil diputus')}),'delete',true):''))
+}
+const locked=d=>!!(d.system||d.protected||S.owner!=='Home Labs'),dbtab=()=>detail(0),scopeName=()=>pg()?'Schema':mongo()?'Koleksi':sqlite()?'Tabel':redis()?'Tipe':'Charset · Collation'
+const registered={...db('gitea.db','14 MB','Gitea','repository, user, issue'),path:'/HOME/Gitea/data/gitea.db',protected:true}
+function records(){
+ let sys=S.idx<3?[{...db(pg()?'postgres':'information_schema','Sistem',S.k),system:true}]:[]
+ let all=S.list.concat(sys)
+ return (redis()?line('Memori','18 MB')+line('Persistensi','AOF · setiap detik'):'')+'<div class="panelbar"><h3>'+e(sqlite()?'Berkas':redis()?'Key':'Database')+' · '+S.list.length+'</h3>'+b(i('plus')+(sqlite()?'SQLite':redis()?'Key':'Database'),()=>sqlite()?makeFile(dbtab):redis()?makeKey():wizard(),'link')+'</div>'+all.map(d=>{
+ let prev=()=>info(d),label=d.system?'Sistem · Dilindungi':d.owner+' · '+d.size
+ let extra=d.system?'':sqlite()?d.extra?d.extra.split(',').length+' tabel':'0 tabel':redis()?(d.extra||'String'):d.users.length+' '+userLabel().toLowerCase()
+ return row(symbol(sqlite()?'file':redis()?'key':'db'),d.name,label,prev,'<span class="access">'+e(extra)+'</span>',operations(d))
+ }).join('')+(!S.list.length?txt('Belum ada '+unit()+'. Gunakan tombol tambah di atas.'):'')+link('Impor '+unit(),()=>transfer(null,dbtab),'imp')+link('Backup',()=>backups(dbtab,S),'clock')+(sqlite()?'<div class="section"><h3>Berkas bawaan aplikasi</h3>'+row(symbol('file'),registered.name,'Gitea · Dilindungi',()=>info(registered),'',operations(registered))+'</div>':'')
+}
+function operations(d){
+ let prev=()=>info(d)
+ return [['Informasi','info',prev],...d.system?[]:[!sqlite()&&['Kelola '+userLabel().toLowerCase(),'user',()=>detail(1,d)],!sqlite()&&['Koneksi','link',()=>detail(2,d)],['Ekspor','exp',()=>transfer(d,prev,true)],!locked(d)&&['Impor','imp',()=>transfer(d,prev)],['Backup','clock',()=>backups(prev,S,d)],!locked(d)&&['Hapus','delete',()=>confirmName('Hapus '+unit(),d.name,'Isi dan izin untuk '+d.name+' akan dihapus. Backup terpisah tetap ada.',prev,()=>{S.list.splice(S.list.indexOf(d),1);dbtab();toast('Dihapus dari demo')})]]]
+}
+function info(d){
+ page('Informasi',hero()+line('Nama',d.name)+(d.value?line('Nilai',d.value):'')+line('Pemilik',d.owner)+line('Ukuran',d.size)+(sqlite()?line('Lokasi',d.path||S.path+d.name):line(userLabel(),d.users.length))+(pg()&&!d.system?line('Pemilik role',S.manager):'')+(d.system?'':line(scopeName(),d.extra||(sqlite()?'Belum ada':redis()?'String':'utf8mb4 · utf8mb4_unicode_ci')))+(locked(d)?txt('Dilindungi. Penghapusan langsung tidak tersedia.'):'')+operations(d).slice(1).filter(Boolean).map(([t,k,f])=>link(t,f,k,k==='delete')).join(''),dbtab)
+}
+function confirmName(title,n,msg,prev,fn){
+ form(title,n,txt(msg)+field('confirm','Ketik '+n+' untuk mengonfirmasi'),prev,title,()=>$('#confirm').value===n?fn():err('Nama belum cocok.'),true)
+}
+function makeFile(prev){
+ form('Buat SQLite','Berkas baru',field('file','Nama berkas','','website')+txt('Lokasi berkas')+'<div class="path" id="path"></div>'+txt('Ekstensi .db ditambahkan otomatis. Tidak memerlukan container atau akun server.'),prev,'Buat',()=>{
+ let n=name();if(!valid(n))return err('Gunakan huruf, angka, tanda hubung atau garis bawah.')
+ if(has(S.list,n+'.db'))return err('Nama berkas sudah ada.')
+ S.list.unshift(db(n+'.db','4 KB'));dbtab();toast('Berkas dibuat')
+ })
+ function name(){return val('file').replace(/\.db$/i,'')}
+ let update=()=>$('#path').textContent=S.path+(valid(name())?name():'nama')+'.db';$('#file').oninput=update;update()
+}
+function makeKey(){
+ let type='String',n='',v=''
+ function show(){form('Buat key','Redis',fields(field('key','Key',n,'cache:qucloud')+pick('Tipe',type,['String','List','Set'],a=>{n=val('key');v=val('value');type=a;show()})+field('value','Nilai awal',v)),dbtab,'Buat',()=>{
+ let name=val('key');if(!name||has(S.list,name)||!val('value'))return err('Masukkan key unik dan nilai awal.')
+ let d=db(name,new Blob([val('value')]).size+' B','Home Labs',type);d.value=val('value');S.list.unshift(d);dbtab()
+ })}show()
+}
+function users(d){
+ let all=d?[d]:S.list,options=['Semua '+unit(),...names(S.list)]
+ return (S.list.length?pick('Cakupan',d?d.name:options[0],options,n=>detail(1,S.list.find(x=>x.name===n))):'')+'<div class="panelbar"><h3>'+userLabel()+'</h3>'+(S.list.length?b(i('plus')+'Tambah',()=>wizard(d||S.list[0]),'link'):'')+'</div>'+all.map(x=>x.users.map(g=>{
+ let go=()=>editUser(x,g),opts=[['Ubah hak akses','gear',go],['Reset password','key',()=>resetPw(x,g.u)],['Cabut akses','delete',()=>revoke(x,g)]]
+ return row(symbol('user'),g.u.name,x.name+' · '+g.right,go,'',opts)
+ }).join('')).join('')+(!all.some(x=>x.users.length)?txt(S.list.length?'Belum ada akses. Tambahkan akun untuk cakupan ini.':'Buat '+unit()+' terlebih dahulu.'):'')
+}
+function revoke(d,g){
+ confirmName('Cabut akses',g.u.name,'Hanya akses ke '+d.name+' yang dicabut. Akun tetap tersedia.',()=>detail(1,d),()=>{d.users.splice(d.users.indexOf(g),1);detail(1,d);toast('Akses dicabut')})
+}
+function permissions(state,render){
+ let options=mongo()?['read','readWrite','dbAdmin','Kustom']:redis()?['Baca saja','Baca dan tulis','Kustom']:rights
+ let custom=mongo()?['find','insert','update','remove']:redis()?['GET','SET','DEL','EXPIRE']:['SELECT','INSERT','UPDATE','DELETE','CREATE','ALTER']
+ return pick('Hak akses',state.right,options,r=>{state.right=r;render()})+(state.right==='Kustom'?group(custom.map(c=>b(c,()=>{state.perms=state.perms.includes(c)?state.perms.filter(x=>x!==c):[...state.perms,c];render()},'opt','aria-pressed="'+state.perms.includes(c)+'"')).join('')):'')
+}
+const permission=s=>s.right==='Kustom'?s.perms.join(', '):s.right
+function editUser(d,g){
+ let state={right:g.right,perms:[]}
+ if(!rights.concat(['read','readWrite','dbAdmin']).includes(g.right)){state.right='Kustom';state.perms=g.right.split(', ')}
+ let prev=()=>detail(1,d)
+ function show(){form('Hak akses',g.u.name,fields(line('Cakupan',d.name)+line(mongo()?'Database autentikasi':'Jaringan',g.u.scope)+permissions(state,show))+link('Reset password',()=>resetPw(d,g.u),'key')+link('Cabut akses',()=>revoke(d,g),'delete',true),prev,'Simpan',()=>{if(!permission(state))return err('Pilih sedikitnya satu izin.');g.right=permission(state);prev();toast('Hak akses disimpan')})}show()
+}
+function resetPw(d,u){
+ let prev=()=>detail(1,d)
+ form('Reset password',u.name,txt('Semua koneksi akun ini perlu diperbarui. Salin password baru sebelum menutup halaman hasil.')+pw(generate()),prev,'Reset',()=>{
+ if($('#pw').value.length<8)return err('Gunakan minimal 8 karakter untuk demo.')
+ result(d,u,$('#pw').value,'Password direset',prev)
+ })
+}
+function wizard(target=null,app=''){
+ let n=target?target.name:app?'gitea_2':'',extra=pg()?'public':mongo()?'items':'utf8mb4',coll='utf8mb4_unicode_ci',adv=false,mode=0,un='',pass='',existing='',scope=S.external?'Eksternal':docker,perm={right:mongo()?'readWrite':rights[1],perms:[]},failed=false
+ let prev=()=>target?detail(1,target):app?template():dbtab()
+ let options=['Buat '+userLabel().toLowerCase()+' baru','Gunakan yang ada','Atur nanti']
+ function start(){
+ let more=S.idx<2?b('Lanjutan '+i('down'),()=>{n=val('name');adv=!adv;start()},'link','aria-expanded="'+adv+'"')+(adv?fields(pick('Charset',extra,['utf8mb4','latin1'],v=>{n=val('name');extra=v;coll=v+'_general_ci';start()})+pick('Collation',coll,extra==='utf8mb4'?['utf8mb4_unicode_ci','utf8mb4_general_ci','utf8mb4_bin']:['latin1_general_ci','latin1_bin'],v=>{n=val('name');coll=v;start()})):''):field('extra',pg()?'Schema awal':'Koleksi awal',extra)
+ form('Buat database','Database baru',fields(field('name','Nama database',n,'qucloud')+more)+txt('Database dibuat di '+S.name+' tanpa container tambahan.'),prev,'Lanjut',()=>{
+ let name=val('name');if(!valid(name))return err('Awali nama dengan huruf atau garis bawah. Maksimal 40 karakter.')
+ if(has(S.list,name)||['mysql','postgres','information_schema','sys','performance_schema','admin','config','local','template0','template1'].includes(name.toLowerCase()))return err('Nama sudah digunakan atau dilindungi.')
+ if(S.idx>=2){extra=val('extra');if(!valid(extra))return err('Periksa nama '+scopeName().toLowerCase()+'.')}
+ if(!un||un===n.slice(0,35)+'_user')un=name.slice(0,35)+'_user';n=name;account()
+ })
+ }
+ function allowed(){return S.accounts.filter(u=>!target||!target.users.some(g=>g.u===u))}
+ function capture(){if($('#un')){un=val('un');pass=$('#pw').value}}
+ function account(){
+ let list=allowed();if(!names(list).includes(existing))existing=list[0]?.name||''
+ let modes=options.slice(0,app?1:target?2:3)
+ let content=(target?pick('Cakupan',n,names(S.list),v=>{capture();target=S.list.find(d=>d.name===v);n=v;account()}):'')+pick(userLabel(),modes[mode],modes,m=>{capture();mode=modes.indexOf(m);account()})
+ if(mode===0)content+=field('un',pg()?'Nama role':'Username',un,n+'_user')+pw(pass)+(mongo()?pick('Database autentikasi',scope===docker||scope==='Eksternal'?n:scope,[n,'admin'],v=>{capture();scope=v;account()}):pick('Akses jaringan',scope,Object.keys(S.routes),v=>{capture();scope=v;account()}))
+ if(mode===1)content+=list.length?pick('Akun tersedia',existing,names(list),v=>{existing=v;account()}):txt('Semua akun sudah memiliki akses atau belum ada akun. Pilih buat akun baru.')
+ if(mode!==2)content+=permissions(perm,()=>{capture();account()})+txt('Hak akses hanya berlaku untuk '+n+'.')
+ form(target?'Tambah '+userLabel().toLowerCase():'Buat database',n,fields(content),target?prev:start,'Lanjut',()=>{
+ capture();if(mode===0&&(!valid(un)||has(S.accounts,un)||isSame(un,S.manager)))return err('Username tidak valid atau sudah digunakan.')
+ if(mode===0&&pass.length<8)return err('Gunakan generator atau isi minimal 8 karakter demo.')
+ if(mode===1&&!existing)return err('Pilih akun yang tersedia.')
+ if(mode!==2&&!permission(perm))return err('Pilih sedikitnya satu izin.')
+ review()
+ })
+ }
+ function review(){
+ let u=mode===0?{name:un,scope:mongo()&&[docker,'Eksternal'].includes(scope)?n:scope}:mode===1?allowed().find(x=>x.name===existing):null
+ let meta=S.idx<2?extra+' · '+coll:extra
+ form('Ringkasan',n,(app?line('Aplikasi',app):'')+line('Mesin',S.name)+(target?'':line(scopeName(),meta))+line(userLabel(),u?u.name:'Atur nanti')+(u?line('Hak akses',permission(perm))+line(mongo()?'Database autentikasi':'Akses',u.scope):'')+txt('Perubahan hanya berlaku pada '+n+'.')+scenario(failed,()=>{failed=!failed;review()}),account,target?'Tambah':'Buat',()=>{
+ if(failed||S.status!==1)return err('Operasi gagal. Tidak ada perubahan. Periksa koneksi dan coba lagi.')
+ if(!target&&has(S.list,n))return err('Nama sudah digunakan.')
+ let d=target||db(n,'0 B',app||(pg()?S.manager:n.toLowerCase()==='qucloud'?'Qucloud':'Home Labs'),meta)
+ if(!target)S.list.unshift(d)
+ if(u){if(!mode)S.accounts.push(u);d.users.push({u,right:permission(perm)})}
+ result(d,u,mode===0?pass:'',target?'Akses ditambahkan':'Database dibuat',app?dbtab:prev)
+ pass=''
+ })
+ }
+ if(target){un=target.name.replace(/[^a-zA-Z0-9_]/g,'_').slice(0,35)+'_user';if(has(S.accounts,un))un='';account()}else start()
+}
+function connection(d,u,secret='',endpoint='',fmt=0,shown=false,done=null,title='',fail=false){
+ d=d||S.list[0];u=u||d?.users[0]?.u
+ endpoint=endpoint||Object.keys(S.routes)[0]
+ let [host,port]=S.routes[endpoint],name=d?.name||'',user=u?.name||'',password=secret||'<PASSWORD>',scheme=['mysql','mysql','postgresql','mongodb','redis'][S.idx]
+ let enc=encodeURIComponent,auth=mongo()?'?authSource='+enc(u?.scope||'admin'):''
+ function format(p){
+ let env=['DB_HOST='+host,'DB_PORT='+port,redis()?'REDIS_DB=0':'DB_DATABASE='+name,'DB_USERNAME='+(user||'<USERNAME>'),'DB_PASSWORD='+(p==='<PASSWORD>'?p:JSON.stringify(p).replace(/\$/g,'\\$'))]
+ if(mongo())env.push('DB_AUTH_SOURCE='+(u?.scope||'admin'))
+ if(pg())env.push('DB_SCHEMA='+d.extra)
+ return fmt?scheme+'://'+(user?enc(user):'<USERNAME>')+':'+(p==='<PASSWORD>'?p:enc(p))+'@'+host+':'+port+'/'+(redis()?'0':enc(name))+auth:env.join('\n')
+ }
+ function render(data=d,account=u,route=endpoint,f=fmt,reveal=shown,failure=fail){
+ let html=connection(data,account,secret,route,f,reveal,done,title,failure)
+ if(done)resultPage(html,title,done);else page('Detail database','<div class="unitDetail">'+hero()+tabs(['Database',userLabel(),'Koneksi','Pengaturan'],2,j=>detail(j))+html+'</div>',main)
+ }
+ let body=(done?'<p class="good">✓ '+e(title)+'</p>':'')+fields(pick('Endpoint',endpoint,Object.keys(S.routes),v=>render(d,u,v))+line('Host',host)+line('Port',port)+(d?(done?line(redis()?'Key':'Database',name):pick(redis()?'Key':'Database',name,names(S.list),v=>render(S.list.find(z=>z.name===v),null)))+(u?(done?line('Username',user):pick('Username',user,d.users.map(g=>g.u.name),v=>render(d,d.users.find(g=>g.u.name===v).u))):txt('Belum ada pengguna untuk '+name+'.')):''))
+ if(!d)return body+txt('Buat '+unit()+' untuk menyalin konfigurasi.')+link('Uji koneksi profil',()=>testScreen(()=>detail(2)),'test')
+ if(!u)return body+link('Tambah '+userLabel().toLowerCase(),()=>wizard(d),'plus')+link('Uji koneksi profil',()=>testScreen(()=>detail(2)),'test')
+ let disabled=!mongo()&&u.scope!==endpoint
+ return body+(disabled?txt('Akun ini dibatasi ke '+u.scope+'. Pilih endpoint yang sesuai untuk menguji akses.'):txt(endpoint===docker?'Gunakan jaringan Docker bersama.':'Alamat ini sudah dikonfigurasi dalam demo. Tidak ada port yang dibuka.'))+group(['ENV','Connection URI'].map((v,j)=>b(v,()=>render(d,u,endpoint,j),'opt','aria-pressed="'+(j===fmt)+'"')).join(''))+'<pre>'+e(format(secret&&!shown?'••••••••':password))+'</pre>'+(secret?txt('Salin sekarang. Password hanya tersedia di halaman ini dan ikut disalin dalam konfigurasi.')+group(b(i('eye')+(shown?'Sembunyikan':'Tampilkan'),()=>render(d,u,endpoint,fmt,!shown),'link')+b('Salin password',()=>copy(secret),'link')):txt('Ganti <PASSWORD> dengan password akun aplikasi.'))+'<div class="actions">'+b(i('copy')+(fmt?'Salin URI':'Salin konfigurasi'),()=>copy(format(password)),'go')+b(i('test')+'Uji koneksi',()=>{$('#testMsg').innerHTML=disabled||fail||S.status!==1?'<span class="bad">Gagal. Periksa endpoint dan hak akses.</span>':'<span class="good">✓ Koneksi berhasil dalam simulasi.</span>'},'neutral')+'</div><p id="testMsg" role="status"></p>'+scenario(fail,()=>render(d,u,endpoint,fmt,shown,!fail))
+}
+function resultPage(html,title,prev){
+ page(title,'<div class="form">'+hero()+html+'<div class="section">'+b('Selesai',prev,'cta')+'</div></div>',prev)
+}
+function result(d,u,secret,title,prev){
+ resultPage(connection(d,u,secret,mongo()?'':u?.scope||'',0,false,prev,title),title,prev)
+}
+function transfer(d,prev,out=false){
+ let target=d?.name||'',ext=sqlite()?'db':redis()?'rdb':mongo()?'json':'sql'
+ if(out){
+ form('Ekspor',target,line('Format',ext.toUpperCase())+txt('Unduh ringkasan JSON berisi metadata demo. Tidak berisi data produksi atau password.'),prev,'Unduh JSON',()=>{
+ let a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({demo:true,mesin:S.k,nama:target,ukuran:d.size,format:ext},null,2)],{type:'application/json'}));a.download=target+'.demo.json';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);prev();toast('Ekspor demo disiapkan')
+ });return}
+ form('Impor',target||'Impor '+unit(),fields((d?line('Tujuan',target):field('target','Nama tujuan baru','','contoh'))+field('source','Nama berkas simulasi','contoh.'+ext)+txt('Simulasi memakai nama berkas saja. Tidak ada berkas perangkat yang dibaca. Format .'+ext+' atau .demo.json.')),prev,'Lanjut',()=>{
+ let n=d?d.name:val('target'),src=val('source')
+ if(!d&&sqlite())n=n.replace(/\.db$/i,'')
+ if(!d&&!valid(n))return err('Nama tujuan tidak valid.')
+ if(sqlite()&&!d)n+='.db'
+ if(!d&&(has(S.list,n)||['mysql','sys','postgres','information_schema','performance_schema','admin','config','local'].includes(n.toLowerCase())))return err('Nama sudah dipakai atau dilindungi.')
+ if(!src.endsWith('.'+ext)&&!src.endsWith('.demo.json'))return err('Format tidak sesuai.')
+ form('Konfirmasi impor',n,line('Sumber',src)+line('Tujuan',n)+txt(d?'Isi lama akan diganti dalam simulasi.':'Impor membuat '+unit()+' baru.'),()=>transfer(d,prev),'Impor',()=>{if(d)d.size='12 MB';else S.list.unshift(db(n,'12 MB','Home Labs',pg()?'public':mongo()?'items':sqlite()?'items, tags':''));prev();toast('Impor demo selesai')})
+ })
+}
+function backups(prev,s,d){
+ let entries=backupList.filter(x=>(!s||x.s===s)&&(!d||x.name===d.name))
+ page('Backup',(s?hero()+line('Cakupan',d?d.name:s.name)+link('Buat backup',()=>{
+ let data=(d?[d]:s.list).map(a=>({...a,users:a.users.map(g=>({...g}))}))
+ backupList.unshift({s,name:d?d.name:s.name,data,when:new Date().toLocaleTimeString('id-ID')});backups(prev,s,d);toast('Backup demo dibuat')
+ },'plus'):'')+'<div class="section"><h3>Riwayat backup</h3>'+(!entries.length?txt('Belum ada backup untuk pilihan ini.'):entries.map(x=>row(symbol('clock'),x.name,x.s.name+' · '+x.when,()=>confirmName('Pulihkan',x.name,'Data dengan nama yang sama akan diganti dari backup demo.',()=>backups(prev,s,d),()=>{for(let z of x.data){let cur=z.protected?registered:x.s.list.find(y=>y.name===z.name);let restored={...z,users:z.users.map(g=>({...g}))};if(cur)Object.assign(cur,restored);else x.s.list.push(restored)}backups(prev,s,d);toast('Backup dipulihkan')}),'<span class="link">Pulihkan</span>')).join(''))+'</div>'+txt('Backup demo hanya tersedia sampai halaman dimuat ulang.'),prev,'','',nav.backup)
+}
+main()
+
+</script></body></html>

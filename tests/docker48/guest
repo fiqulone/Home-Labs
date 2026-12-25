@@ -1,0 +1,6 @@
+set -eu
+trap 'sync; systemctl poweroff' EXIT
+cd /root
+tar xf /dev/vdb
+bash dockerlab
+echo DOCKER48-DONE

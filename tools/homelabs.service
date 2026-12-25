@@ -1,0 +1,18 @@
+[Unit]
+Description=Home Labs
+After=network.target docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Home-Labs
+EnvironmentFile=-%h/.config/homelabs/panel.env
+#Environment=HL_POWER=1
+#Environment=HL_HOSTNAME=1
+ExecStart=%h/Home-Labs/homelabs -files
+Restart=on-failure
+RestartSec=15s
+UMask=0077
+TimeoutStopSec=30s
+
+[Install]
+WantedBy=default.target

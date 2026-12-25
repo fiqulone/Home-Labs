@@ -1,0 +1,36 @@
+#!/bin/bash
+set -e
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+grep -qw hl-sql48 /proc/cmdline && test $$ = 1 || exit 2
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev || true
+mount -t tmpfs tmpfs /run || true
+mount -o remount,rw /dev/vda /
+ip link set lo up
+trap 'sync;echo SQL-END;echo o >/proc/sysrq-trigger; sleep 60' EXIT
+set -eu
+cd /mnt
+tar --no-same-owner -xf /dev/vdb
+cp -a /mnt/usr/lib/x86_64-linux-gnu/libncurses* /usr/lib/x86_64-linux-gnu/
+cp -a /mnt/usr/lib/x86_64-linux-gnu/lib{edit,bsd,md}.so* /usr/lib/x86_64-linux-gnu/
+mariadb_test=/mnt/usr/bin/mariadb
+"$mariadb_test" --version
+export PATH=/mnt/mysql/bin:/mnt/usr/bin:/mnt/usr/sbin:$PATH
+env -i /mnt/mysql/bin/mysql --version
+env -i /mnt/usr/bin/mariadb --version
+export LD_LIBRARY_PATH=/mnt/usr/lib/x86_64-linux-gnu
+pw=$(tr -d '-' </proc/sys/kernel/random/uuid)
+printf "CREATE USER 'tester'@'127.0.0.1' IDENTIFIED BY '%s';\nGRANT ALL PRIVILEGES ON *.* TO 'tester'@'127.0.0.1' WITH GRANT OPTION;\n" "$pw" >ini
+mariadb-install-db --no-defaults --basedir=/mnt/usr --datadir=/mnt/ma --user=root
+mariadbd --no-defaults --user=root --basedir=/mnt/usr --datadir=/mnt/ma --port=59434 --bind-address=127.0.0.1 --socket=/mnt/ma.sock --pid-file=/mnt/ma.pid --init-file=/mnt/ini --innodb-buffer-pool-size=32M --performance-schema=OFF &
+ma=$!
+mysqld --no-defaults --initialize-insecure --user=root --basedir=/mnt/mysql --datadir=/mnt/my --innodb-buffer-pool-size=32M --performance-schema=OFF
+mysqld --no-defaults --user=root --basedir=/mnt/mysql --datadir=/mnt/my --port=59435 --bind-address=127.0.0.1 --socket=/mnt/my.sock --mysqlx=OFF --partial-revokes=ON --init-file=/mnt/ini --innodb-buffer-pool-size=32M --performance-schema=OFF &
+my=$!
+for i in {1..90}; do if MYSQL_PWD=$pw mysql --no-defaults -h127.0.0.1 -P59435 -utester -e "select 1" 2>/dev/null;then break;fi;sleep 1;done
+HL_LAB_SQL="$pw" HL_TEST_DUMP=1 HL_TEST_RESTORE=1 ./check -test.v -test.run TestLab35SQL
+kill "$ma" "$my"
+wait "$ma"
+wait "$my"
+echo END48

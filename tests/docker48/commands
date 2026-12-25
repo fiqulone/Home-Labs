@@ -1,0 +1,6 @@
+rm /etc/fstab
+write /dev/null /etc/fstab
+write guest /root/guest
+write lab.service /etc/systemd/system/lab.service
+symlink /etc/systemd/system/multi-user.target.wants/lab.service /etc/systemd/system/lab.service
+write /dev/null /root/hl-vm47

@@ -1,0 +1,43 @@
+set -eu
+grep -qw hlvm50 /proc/cmdline && test $$ = 1 || exit 2
+hostname hl-isolated50
+chmod 755 / /bin /etc /usr /check
+find /usr -type d -exec chmod 755 '{}' +
+mount -t tmpfs tmpfs /run
+mkdir -p /etc/pam.d /etc/systemd/system /home/operator /home/console /var/lib /var/log /var/tmp
+chmod 1777 /tmp /var/tmp
+for u in root operator console;do echo "$u:!:20000:0:99999:7:::" >>/etc/shadow;done
+chmod 600 /etc/shadow
+ln -sf /usr/sbin/unix_chkpwd /sbin/unix_chkpwd
+ln -sf /usr/sbin/unix_update /sbin/unix_update
+printf "passwd: files\ngroup: files\nshadow: files\nhosts: files\n" >/etc/nsswitch.conf
+echo 'operator:!:1001:1001:Operator:/home/operator:/bin/bash' >>/etc/passwd
+echo 'console:!:1002:1002:Console:/home/console:/bin/bash' >>/etc/passwd
+echo 'operator:x:1001:' >>/etc/group
+echo 'console:x:1002:' >>/etc/group
+chown 1001:1001 /home/operator
+chown 1002:1002 /home/console
+ln -s /usr/bin/bash /bin/bash
+chown 0:0 /usr/bin/sudo /usr/libexec/sudo/*.so
+chmod 4755 /usr/bin/sudo
+echo 'operator ALL=(console) NOPASSWD: /bin/bash --noprofile --norc -i' >/etc/sudoers
+chmod 440 /etc/sudoers
+printf 'auth required pam_unix.so\naccount required pam_unix.so\nsession required pam_unix.so\n' >/etc/pam.d/sudo
+echo 'ID=debian' >/etc/os-release
+echo '127.0.0.1 hl-isolated50' >>/etc/hosts
+touch /etc/machine-id
+action=restart
+if grep -qw cut=shutdown /proc/cmdline;then action=shutdown;fi
+cat >/etc/systemd/system/guest.service <<UNIT
+[Unit]
+DefaultDependencies=no
+[Service]
+Type=oneshot
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/console
+Environment=HL_GUEST50=1 HL_GUEST_ACTION=$action GOMAXPROCS=1
+ExecStart=/usr/bin/setpriv --reuid=1001 --regid=1001 --clear-groups /check -test.v -test.run ^TestGuest50$
+ExecStart=/check -test.v -test.run ^TestGuest50$
+UNIT
+exec /usr/lib/systemd/systemd --unit=guest.service --log-target=console --show-status=yes

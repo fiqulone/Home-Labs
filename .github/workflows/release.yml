@@ -1,0 +1,39 @@
+name: Release
+on:
+  push:
+    tags:
+      - "v*"
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build frontend
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Build binaries
+        run: |
+          mkdir -p build
+          for arch in amd64 arm64; do
+            GOOS=linux GOARCH=$arch CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w" -o "build/homelabs-linux-$arch" ./cmd/homelabs
+            (cd native/networkserver && GOOS=linux GOARCH=$arch CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w" -o "../../build/wgdash-linux-$arch" .)
+            (cd native/vpnmanager && GOOS=linux GOARCH=$arch CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags="-s -w" -o "../../build/rumah-vpn-linux-$arch" .)
+          done
+      - name: Package releases
+        run: bash tools/release.sh
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/homelabs-v*-linux-amd64.zip
+            release/homelabs-v*-linux-arm64.zip
+            release/SHA256SUMS

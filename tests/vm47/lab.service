@@ -1,0 +1,9 @@
+[Unit]
+After=systemd-logind.service dbus.service
+Wants=systemd-logind.service dbus.service
+[Service]
+Type=simple
+ExecStart=/bin/bash /root/guest
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/ttyS0

@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+grep -qw hl-power48 /proc/cmdline && test $$ = 1 || exit 2
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev || true
+mount -o remount,rw /dev/vda /
+trap 'sync; echo o >/proc/sysrq-trigger; sleep 60' EXIT
+cd /root
+tar xf /dev/vdb check
+mount /dev/vdc /mnt
+export HL_TEST_CUT46=/mnt
+for phase in backup extract sync;do
+ if grep -qw "cut=$phase" /proc/cmdline;then
+  HL_TEST_PHASE46=$phase ./check -test.v -test.run '^TestCutArchive46$'
+  exit 1
+ fi
+ if test -d /mnt/$phase; then
+  HL_TEST_REBOOT46=1 HL_TEST_PHASE46=$phase ./check -test.v -test.run '^TestCutArchive46$'
+  echo "RECOVERED $phase"
+ fi
+done
+echo POWER48-DONE

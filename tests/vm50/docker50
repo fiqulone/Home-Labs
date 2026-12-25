@@ -1,0 +1,131 @@
+set -eu
+grep -qw hlvm50 /proc/cmdline && test -b /dev/vdb || exit 2
+trap 'sync; echo o >/proc/sysrq-trigger; sleep 10' EXIT
+if grep -Eq "cut=(restart|shutdown)" /proc/cmdline;then mount -t ext4 /dev/vdb /usr;else mount -t ext4 -o ro /dev/vdb /usr;fi
+ln -s usr/lib /lib
+ln -s usr/lib64 /lib64
+ln -s /run /var/run
+mkdir -p /dev/pts /dev/shm /sys/fs/cgroup /etc/docker /mnt/tmp
+mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /dev/shm
+mount -t cgroup2 none /sys/fs/cgroup
+ip link set lo up
+echo 'root:x:0:0:root:/root:/bin/sh' >/etc/passwd
+echo 'root:x:0:' >/etc/group
+echo 'docker:x:989:' >>/etc/group
+echo '127.0.0.1 localhost' >/etc/hosts
+touch /etc/resolv.conf
+if grep -Eq "cut=(restart|shutdown)" /proc/cmdline;then exec /bin/sh /system;fi
+if grep -Eq "cut=(server|client)" /proc/cmdline;then /usr/bin/bash /nas;exit;fi
+for m in llc stp bridge veth;do insmod /usr/modules/$m.ko || true;done
+export TMPDIR=/mnt/tmp HL_DOCKER_SOCKET=/run/lab.sock DOCKER_HOST=unix:///run/lab.sock
+export HL_TEST_ENGINE50=1 HL_TEST_RESTART48=1 HL_LAB_DOCKER=1 HL_LAB_RESTORE44=1
+cat >/restart <<'SCRIPT'
+set -eu
+if test -f /run/docker.pid; then
+ kill -TERM "$(cat /run/docker.pid)"
+ for i in $(seq 1 45); do test -f /run/docker.pid || break; sleep 1; done
+fi
+extra=""
+if grep -Eq "cut=(docker|registry|premeta53|inspect53|installed51|remove51|finish51|pull51|before|exchange|recovery)" /proc/cmdline;then
+ if ! test -S /run/containerd/containerd.sock;then
+  containerd --root /mnt/containerd --state /run/containerd >/tmp/containerd.log 2>&1 </dev/null &
+  for i in $(seq 1 90);do
+   grep -q 'containerd successfully booted' /tmp/containerd.log && break
+   sleep 1
+  done
+  grep -q 'containerd successfully booted' /tmp/containerd.log || { tail /tmp/containerd.log;exit 1; }
+ fi
+ extra="--containerd=/run/containerd/containerd.sock"
+fi
+if dockerd --help | grep -q -- '--feature'; then extra="$extra --feature containerd-snapshotter=false"; fi
+dockerd $extra -H unix:///run/lab.sock --data-root=/mnt/docker --storage-driver=vfs --iptables=false --ip6tables=false --ip-forward=false --ip-masq=false --bridge=none --userland-proxy=false >/tmp/daemon 2>&1 </dev/null &
+for i in $(seq 1 80); do
+ if grep -q 'API listen' /tmp/daemon && docker version >/dev/null 2>&1;then exit 0;fi
+ sleep 1
+done
+tail /tmp/daemon
+exit 1
+SCRIPT
+result=0
+if grep -Eq "cut=(pull51|retry51)" /proc/cmdline;then
+ if grep -qw cut=pull51 /proc/cmdline;then sh /restart;fi
+ HL_PULL51=1 /check -test.v -test.run "^TestPullCut51$"
+ echo DOCKER50-DONE
+ exit
+fi
+if grep -qw cut=mysql /proc/cmdline;then
+ sh /mysqltest
+ echo DOCKER50-DONE
+ exit
+fi
+if grep -qw cut=maria /proc/cmdline;then
+ sh /maria
+ echo DOCKER50-DONE
+ exit
+fi
+if grep -qw cut=inspect53 /proc/cmdline;then
+ sh /restart
+ /check -test.v -test.run '^TestBeforeMetadata53$'
+ echo DOCKER50-DONE
+ exit
+fi
+if grep -Eq "cut=(remove51|finish51)" /proc/cmdline;then
+ sh /restart
+ /check -test.v -test.run '^TestInstalled51$'
+ echo DOCKER50-DONE
+ exit
+fi
+if grep -Eq "cut=(registry|installed51|premeta53)" /proc/cmdline;then
+ sh /restart
+ cat >/etc/registry.yml <<'EOF'
+version: 0.1
+storage:
+  filesystem:
+    rootdirectory: /mnt/registry
+http:
+  addr: 127.0.0.1:80
+EOF
+ docker-registry serve /etc/registry.yml >/tmp/reglog 2>&1 &
+ mkdir -p /mini/bin
+ cp /bin/busybox /mini/bin/
+ ln -s busybox /mini/bin/sh
+ tar -C /mini -cf - . | docker import --change 'CMD ["/bin/busybox","sleep","3600"]' - 127.0.0.1/lab:test
+ for i in $(seq 1 50);do if wget -qO- http://127.0.0.1/v2/;then break;fi;sleep 1;done
+ tail /tmp/reglog
+ docker push 127.0.0.1/lab:test || { tail /tmp/reglog; exit 1; }
+ export HL_TEST_LOCAL_IMAGE=$(docker inspect --format '{{index .RepoDigests 0}}' 127.0.0.1/lab:test)
+ test -n "$HL_TEST_LOCAL_IMAGE"
+ echo "$HL_TEST_LOCAL_IMAGE"
+ HL_TEST_LIMITS=1 /check -test.v -test.run '^TestLocalRegistry39$' || { tail /tmp/daemon;exit 1; }
+ HL_TEST_EIGHT50=1 /check -test.v -test.run '^TestMultiRegistry41$'
+ echo DOCKER50-DONE
+ exit
+fi
+if grep -qw cut=before /proc/cmdline || grep -qw cut=exchange /proc/cmdline || grep -qw cut=recovery /proc/cmdline;then
+ ln -s /mnt /lab
+ sh /restart
+ if grep -qw cut=recovery /proc/cmdline;then
+  HL_REBOOT45=1 /check -test.v -test.run '^TestBootExchange45$'
+  echo DOCKER50-DONE
+  exit
+ fi
+ export HL_CUT45=1
+ if grep -qw cut=before /proc/cmdline;then export HL_CUT_BEFORE50=1;fi
+fi
+if test -z "${HL_CUT45:-}";then
+ /check -test.v -test.run '^TestDrives50$' || result=1
+ sh /restart
+fi
+docker version --format '{{.Server.Version}}'
+docker compose version
+mkdir -p /mini/bin
+cp /bin/busybox /mini/bin/
+ln -s busybox /mini/bin/sh
+tar -C /mini -cf - . | docker import - homelabs-test:local
+if test -z "${HL_CUT45:-}";then /check -test.v -test.run '^TestLab35Engine$' || result=1;fi
+/check -test.v -test.run '^TestStackRestore44$' || result=1
+kill -TERM "$(cat /run/docker.pid)"
+sleep 3
+if test "$result" != 0;then tail -25 /tmp/daemon;exit 1;fi
+echo DOCKER50-DONE

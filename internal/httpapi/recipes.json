@@ -1,0 +1,552 @@
+{
+ "jellyfin": {
+  "port": 8096,
+  "services": {
+   "app": {
+    "image": "jellyfin/jellyfin:latest",
+    "data": [
+     "/config",
+     "/cache",
+     "/media"
+    ],
+    "env": {},
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Pustaka media dan cache terpisah. Tanpa akselerasi GPU."
+ },
+ "navidrome": {
+  "port": 4533,
+  "services": {
+   "app": {
+    "image": "deluan/navidrome:latest",
+    "data": [
+     "/data",
+     "/music"
+    ],
+    "env": {},
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Masukkan musik pada bind /music."
+ },
+ "nextcloud": {
+  "port": 80,
+  "services": {
+   "app": {
+    "image": "nextcloud:apache",
+    "data": [
+     "/var/www/html"
+    ],
+    "env": {
+     "POSTGRES_HOST": "database",
+     "POSTGRES_DB": "app",
+     "POSTGRES_USER": "app",
+     "POSTGRES_PASSWORD": "@db",
+     "REDIS_HOST": "redis",
+     "REDIS_HOST_PASSWORD": "@redis"
+    },
+    "command": [],
+    "depends": [
+     "redis",
+     "database"
+    ]
+   },
+   "database": {
+    "image": "postgres:16-alpine",
+    "data": [
+     "/var/lib/postgresql/data"
+    ],
+    "env": {
+     "POSTGRES_USER": "postgres",
+     "POSTGRES_PASSWORD": "@root",
+     "POSTGRES_DB": "postgres",
+     "APP_DB_PASSWORD": "@db"
+    },
+    "command": [],
+    "depends": []
+   },
+   "redis": {
+    "image": "redis:7-alpine",
+    "data": [
+     "/data"
+    ],
+    "env": {},
+    "command": [
+     "redis-server",
+     "--appendonly",
+     "yes",
+     "--requirepass",
+     "@redis"
+    ],
+    "depends": []
+   }
+  },
+  "note": "PostgreSQL dan Redis internal khusus Nextcloud."
+ },
+ "syncthing": {
+  "port": 8384,
+  "services": {
+   "app": {
+    "image": "syncthing/syncthing:latest",
+    "data": [
+     "/var/syncthing"
+    ],
+    "env": {
+     "STGUIADDRESS": "0.0.0.0:8384"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Antarmuka lokal. Konfigurasikan perangkat sebelum sinkronisasi."
+ },
+ "paperlessngx": {
+  "port": 8000,
+  "services": {
+   "app": {
+    "image": "ghcr.io/paperless-ngx/paperless-ngx:latest",
+    "data": [
+     "/usr/src/paperless/data",
+     "/usr/src/paperless/media",
+     "/usr/src/paperless/export",
+     "/usr/src/paperless/consume"
+    ],
+    "env": {
+     "PAPERLESS_REDIS": "redis://:@{redis}@redis:6379",
+     "PAPERLESS_DBHOST": "database",
+     "PAPERLESS_DBNAME": "app",
+     "PAPERLESS_DBUSER": "app",
+     "PAPERLESS_DBPASS": "@db",
+     "PAPERLESS_SECRET_KEY": "@secret",
+     "PAPERLESS_ADMIN_USER": "admin",
+     "PAPERLESS_ADMIN_PASSWORD": "@admin"
+    },
+    "command": [],
+    "depends": [
+     "database",
+     "redis"
+    ]
+   },
+   "database": {
+    "image": "postgres:16-alpine",
+    "data": [
+     "/var/lib/postgresql/data"
+    ],
+    "env": {
+     "POSTGRES_USER": "postgres",
+     "POSTGRES_PASSWORD": "@root",
+     "POSTGRES_DB": "postgres",
+     "APP_DB_PASSWORD": "@db"
+    },
+    "command": [],
+    "depends": []
+   },
+   "redis": {
+    "image": "redis:7-alpine",
+    "data": [
+     "/data"
+    ],
+    "env": {},
+    "command": [
+     "redis-server",
+     "--appendonly",
+     "yes",
+     "--requirepass",
+     "@redis"
+    ],
+    "depends": []
+   }
+  },
+  "note": "OCR dengan PostgreSQL dan Redis internal. Akun admin dibuat pada instalasi."
+ },
+ "cloudflaretunnel": {
+  "port": 2000,
+  "services": {
+   "app": {
+    "image": "cloudflare/cloudflared:latest",
+    "data": [
+     "/etc/cloudflared"
+    ],
+    "env": {
+     "TUNNEL_TOKEN": "$HL_TUNNEL_TOKEN"
+    },
+    "command": [
+     "tunnel",
+     "--no-autoupdate",
+     "--metrics",
+     "0.0.0.0:2000",
+     "run"
+    ],
+    "depends": []
+   }
+  },
+  "note": "Token tunnel dari operator. Port lokal untuk metrik. Tidak menerbitkan panel Home Labs."
+ },
+ "adguardhome": {
+  "port": 3000,
+  "services": {
+   "app": {
+    "image": "adguard/adguardhome:latest",
+    "data": [
+     "/opt/adguardhome/work",
+     "/opt/adguardhome/conf"
+    ],
+    "env": {},
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Port awal untuk setup. Tentukan alamat DNS terpisah sebelum penggunaan LAN.",
+  "ports": [
+   "1053:53/udp",
+   "1053:53/tcp"
+  ]
+ },
+ "uptimekuma": {
+  "port": 3001,
+  "services": {
+   "app": {
+    "image": "louislam/uptime-kuma:1",
+    "data": [
+     "/app/data"
+    ],
+    "env": {},
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Monitor layanan tanpa akses socket Docker."
+ },
+ "tailscale": {
+  "port": 9002,
+  "services": {
+   "app": {
+    "image": "tailscale/tailscale:stable",
+    "data": [
+     "/var/lib/tailscale"
+    ],
+    "env": {
+     "TS_STATE_DIR": "/var/lib/tailscale",
+     "TS_USERSPACE": "true",
+     "TS_AUTHKEY": "$HL_TS_AUTHKEY",
+     "TS_ENABLE_HEALTH_CHECK": "true",
+     "TS_LOCAL_ADDR_PORT": "0.0.0.0:9002"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Mode userspace. Port lokal untuk pemeriksaan kesehatan."
+ },
+ "nginxproxymanager": {
+  "port": 81,
+  "services": {
+   "app": {
+    "image": "jc21/nginx-proxy-manager:latest",
+    "data": [
+     "/data",
+     "/etc/letsencrypt"
+    ],
+    "env": {},
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Admin lokal dan port proksi 8080 serta 8443.",
+  "ports": [
+   "8080:80/tcp",
+   "8443:443/tcp"
+  ]
+ },
+ "pihole": {
+  "port": 80,
+  "services": {
+   "app": {
+    "image": "pihole/pihole:latest",
+    "data": [
+     "/etc/pihole"
+    ],
+    "env": {
+     "FTLCONF_webserver_api_password": "@admin",
+     "FTLCONF_dns_listeningMode": "ALL",
+     "TZ": "Asia/Jakarta"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "DNS lokal 1053. Tidak mengaktifkan DHCP.",
+  "ports": [
+   "1053:53/udp",
+   "1053:53/tcp"
+  ]
+ },
+ "aria2ariang": {
+  "port": 6880,
+  "services": {
+   "app": {
+    "image": "p3terx/ariang:latest",
+    "data": [
+     "/var/lib/ariang"
+    ],
+    "env": {},
+    "command": [],
+    "depends": [
+     "aria2"
+    ]
+   },
+   "aria2": {
+    "image": "p3terx/aria2-pro:latest",
+    "data": [
+     "/config",
+     "/downloads"
+    ],
+    "env": {
+     "RPC_SECRET": "@rpc"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Hubungkan AriaNg ke RPC lokal 6800 dengan secret instalasi.",
+  "ports": [
+   "6800:6800/tcp:aria2"
+  ]
+ },
+ "qbittorrent": {
+  "port": 8080,
+  "services": {
+   "app": {
+    "image": "ghcr.io/linuxserver/qbittorrent:latest",
+    "data": [
+     "/config",
+     "/downloads"
+    ],
+    "env": {
+     "WEBUI_PORT": "8080"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Web UI lokal. Ganti sandi sementara pada akses awal."
+ },
+ "jdownloader2": {
+  "port": 5800,
+  "services": {
+   "app": {
+    "image": "jlesage/jdownloader-2:latest",
+    "data": [
+     "/config",
+     "/output"
+    ],
+    "env": {},
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Akses desktop web lokal dan folder output."
+ },
+ "mysql": {
+  "port": 3306,
+  "services": {
+   "app": {
+    "image": "mysql:8.4",
+    "data": [
+     "/var/lib/mysql"
+    ],
+    "env": {
+     "MYSQL_ROOT_PASSWORD": "@root"
+    },
+    "command": [
+     "--partial-revokes=ON"
+    ],
+    "depends": []
+   }
+  },
+  "note": "Mesin mandiri pada loopback. Gunakan profil terpisah untuk administrasi.",
+  "database": true
+ },
+ "mariadb": {
+  "port": 3306,
+  "services": {
+   "app": {
+    "image": "mariadb:11.4",
+    "data": [
+     "/var/lib/mysql"
+    ],
+    "env": {
+     "MARIADB_ROOT_PASSWORD": "@root"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Mesin mandiri pada loopback. Gunakan profil terpisah untuk administrasi.",
+  "database": true
+ },
+ "postgresql": {
+  "port": 5432,
+  "services": {
+   "app": {
+    "image": "postgres:17-alpine",
+    "data": [
+     "/var/lib/postgresql/data"
+    ],
+    "env": {
+     "POSTGRES_PASSWORD": "@root"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Mesin mandiri pada loopback. Gunakan profil terpisah untuk administrasi.",
+  "database": true
+ },
+ "redis": {
+  "port": 6379,
+  "services": {
+   "app": {
+    "image": "redis:7-alpine",
+    "data": [
+     "/data"
+    ],
+    "env": {},
+    "command": [
+     "redis-server",
+     "--appendonly",
+     "yes",
+     "--requirepass",
+     "@root"
+    ],
+    "depends": []
+   }
+  },
+  "note": "Mesin mandiri pada loopback. Gunakan profil terpisah untuk administrasi.",
+  "database": true
+ },
+ "mongodb": {
+  "port": 27017,
+  "services": {
+   "app": {
+    "image": "mongo:8.0",
+    "data": [
+     "/data/db",
+     "/data/configdb"
+    ],
+    "env": {
+     "MONGO_INITDB_ROOT_USERNAME": "admin",
+     "MONGO_INITDB_ROOT_PASSWORD": "@root"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Mesin mandiri pada loopback. Gunakan profil terpisah untuk administrasi.",
+  "database": true
+ },
+ "adminer": {
+  "port": 8080,
+  "services": {
+   "app": {
+    "image": "adminer:latest",
+    "data": [
+     "/var/lib/adminer"
+    ],
+    "env": {},
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Klien web lokal. Server tujuan harus terjangkau dari container."
+ },
+ "phpmyadmin": {
+  "port": 80,
+  "services": {
+   "app": {
+    "image": "phpmyadmin:latest",
+    "data": [
+     "/sessions"
+    ],
+    "env": {
+     "PMA_HOST": "$HL_PMA_HOST"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Isi host MySQL atau MariaDB yang dapat dijangkau container."
+ },
+ "pgadmin4": {
+  "port": 5050,
+  "services": {
+   "app": {
+    "image": "dpage/pgadmin4:latest",
+    "data": [
+     "/var/lib/pgadmin"
+    ],
+    "env": {
+     "PGADMIN_LISTEN_PORT": "5050",
+     "PGADMIN_DEFAULT_EMAIL": "$HL_PG_EMAIL",
+     "PGADMIN_DEFAULT_PASSWORD": "@admin"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Gunakan email operator. Data memerlukan izin UID 5050."
+ },
+ "gitea": {
+  "port": 3000,
+  "services": {
+   "app": {
+    "image": "gitea/gitea:latest",
+    "data": [
+     "/data"
+    ],
+    "env": {"INSTALL_LOCK": "true", "SECRET_KEY": "@secret"},
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Git melalui HTTP lokal dengan penyimpanan persisten."
+ },
+ "homeassistant": {
+  "port": 8123,
+  "services": {
+   "app": {
+    "image": "ghcr.io/home-assistant/home-assistant:stable",
+    "data": [
+     "/config"
+    ],
+    "env": {
+     "TZ": "Asia/Jakarta"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Mode bridge tanpa akses perangkat USB atau jaringan host."
+ },
+ "vaultwarden": {
+  "port": 80,
+  "services": {
+   "app": {
+    "image": "vaultwarden/server:latest",
+    "data": [
+     "/data"
+    ],
+    "env": {
+     "SIGNUPS_ALLOWED": "false",
+     "ADMIN_TOKEN": "@admin"
+    },
+    "command": [],
+    "depends": []
+   }
+  },
+  "note": "Pendaftaran umum mati. Gunakan localhost atau proksi HTTPS yang dikelola operator."
+ }
+}

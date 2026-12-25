@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rumah VPN</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="app">
+<aside id="drawer">
+<div class="brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.500-3 8.500-7 10-4-1.500-7-5.500-7-10V6zM9 12l2 2 4-4"/></svg>Rumah VPN</div>
+<nav id="side" aria-label="Menu utama"></nav>
+<button type="button" class="out" id="logout">Keluar</button>
+</aside>
+<main>
+<header>
+<button type="button" class="ib menu" id="menu" aria-label="Buka menu" aria-expanded="false" aria-controls="drawer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+<div class="titles"><h1 id="title"></h1><div class="sub" id="subtitle">Menghubungkan…</div></div>
+<div class="status"><span class="dot off" id="dot"></span><span id="state">memuat</span></div>
+</header>
+<div id="view" class="stack"></div>
+</main>
+<div class="scrim" id="scrim"></div>
+</div>
+<dialog id="modal" aria-labelledby="modal-title">
+<div class="box">
+<div class="head"><h2 id="modal-title"></h2><button type="button" class="ib" data-close aria-label="Tutup"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div id="modal-body"></div>
+</div>
+</dialog>
+<script src="/app.js"></script>
+</body>
+</html>

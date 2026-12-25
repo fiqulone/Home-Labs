@@ -1,0 +1,7 @@
+Lanjutkan Home Labs v52 ke v53 dan seterusnya. Langsung perbaiki fitur dan uji di VM. Teruskan semua pekerjaan yang memungkinkan tanpa berhenti tiap versi atau ZIP.
+
+Ikuti AGENTS.md. Baca bagian LANJUTKAN DI SINI pada progress.md dan baris aktif TASKS.md. Jalankan bash tools/cek-progress.sh. TASKS.md adalah antrean utama. Ambil tugas pertama yang bisa dijalankan. Jika terhambat, catat penyebab dan lanjut ke tugas lain.
+
+Tanpa audit ulang dari nol. Buka hanya kontrak, kode dan acuan terkait. Simpan log lokal, tampilkan ringkasan dan potongan error relevan. Uji perubahan dan regresi terdampak dengan data sementara. Jalankan pemeriksaan lengkap sebelum rilis. Jangan mengubah produksi, desain terkunci atau digest resmi. Tes dilewati tetap terbuka.
+
+Perbarui hanya baris terkait di TASKS.md dan catatan singkat progress.md. Catat bukti, hambatan dan langkah berikutnya sebelum konteks habis. Jalankan pemeriksaan proyek dan verifikasi ZIP setelah ekstraksi. Saat ada kemajuan berarti, serahkan ZIP source ringan sesuai README-SOURCE.md dan ringkasan singkat. Jangan sertakan biner, dist, cache, log atau screenshot.

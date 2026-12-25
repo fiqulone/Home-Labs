@@ -1,0 +1,28 @@
+test -f /root/hl-vm47 && grep -qw hlvm47 /proc/cmdline && test "$(cat /proc/1/comm)" = systemd || exit 2
+set -ex
+cd /root
+useradd -m -s /bin/bash lab
+loginctl enable-linger lab
+systemctl start user@$(id -u lab).service
+chmod 644 /var/tmp/pkg.tar
+runuser -u lab -- sh -c 'cd /home/lab && tar xf /var/tmp/pkg.tar && python3 tools/install.py --unit && .local/bin/homelabs -init'
+runuser -u lab -- env XDG_RUNTIME_DIR=/run/user/$(id -u lab) systemctl --user enable --now homelabs
+cat >/usr/local/bin/proof <<'END'
+set -e
+for i in {1..90}; do
+ if (echo -e 'GET /_core/session HTTP/1.0\r\nHost: 127.0.0.1:8787\r\n\r\n' >/dev/tcp/127.0.0.1/8787) 2>/dev/null; then
+ { cat /proc/1/comm /proc/sys/kernel/random/boot_id; loginctl show-user lab -p Linger -p Sessions; runuser -u lab -- env XDG_RUNTIME_DIR=/run/user/$(id -u lab) systemctl --user is-active homelabs; exec 3<>/dev/tcp/127.0.0.1/8787; printf 'GET /_core/session HTTP/1.0\r\nHost: 127.0.0.1:8787\r\n\r\n' >&3; head -1 <&3; } >>/root/proof
+ echo AUTOSTART47 >/dev/ttyS0
+ exit
+ fi
+ sleep 1
+done
+END
+chmod +x /usr/local/bin/proof
+printf '[Unit]\nBefore=serial-getty@ttyS0.service\nAfter=systemd-logind.service\n[Service]\nType=oneshot\nExecStart=/bin/bash /usr/local/bin/proof\n[Install]\nWantedBy=multi-user.target\n' >/etc/systemd/system/proof.service
+systemctl enable proof
+systemctl start proof || { journalctl --user -n 8 --no-pager; exit 1; }
+cat /root/proof
+HL_TEST_FAULT_VM=1 ./check -test.v -test.run TestFaults41
+sync
+systemctl reboot

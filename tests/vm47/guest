@@ -1,0 +1,27 @@
+test -f /root/hl-vm47 && grep -qw hlvm47 /proc/cmdline && test "$(cat /proc/1/comm)" = systemd || exit 2
+set -ex
+cd /root
+cat /proc/1/comm
+if ! [ -f /root/proof ]; then
+ for i in {1..60};do [ -b /dev/vdb ] && break; sleep 1;done
+ tar xf /dev/vdb
+ cp pkg.tar /var/tmp
+ bash init
+else
+ boot=$(cat /proc/sys/kernel/random/boot_id)
+ for n in {1..120};do
+  if grep -A4 "$boot" proof | grep -q '401 Unauthorized';then break;fi
+  sleep 1
+ done
+ grep -A4 "$boot" proof | grep -q '401 Unauthorized' 
+ cat proof
+ if [ ! -d power ];then
+ sync
+ HL_TEST_VM_DIR=/root/power HL_TEST_VM_STAGE=write ./check -test.v -test.run TestPower41
+ else
+ HL_TEST_VM_DIR=/root/power ./check -test.v -test.run TestPower41
+ bash dockerlab || journalctl -u docker -n 10 --no-pager
+ echo VM-FINISH
+ systemctl poweroff
+ fi
+fi

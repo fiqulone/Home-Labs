@@ -1,0 +1,51 @@
+#!/bin/bash
+set -eo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+grep -qw hl-nas48 /proc/cmdline && test $$ = 1 || exit 2
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev || true
+mount -t tmpfs tmpfs /run || true
+mount -o remount,rw /dev/vda /
+trap 'sync; echo NAS-END; echo o >/proc/sysrq-trigger; sleep 60' EXIT
+cd /
+tar --no-same-owner -xf /dev/vdb
+mkdir -p /var/lib/nfs/{rpc_pipefs,v4recovery} /run/lock /etc/ksmbd /srv/{nfs,smb} /mnt/{nfs,smb}
+ip link set lo up
+modprobe veth
+ip netns add client
+ip link add nas0 type veth peer name data0
+ip link set data0 netns client
+ip addr add 10.82.0.1/24 dev nas0
+ip link set nas0 up
+ip -n client addr add 10.82.0.2/24 dev data0
+ip -n client link set data0 up
+ip -n client link set lo up
+modprobe nfsd
+mount -t nfsd nfsd /proc/fs/nfsd
+echo '/srv/nfs 10.82.0.2(rw,sync,fsid=0,no_subtree_check,no_root_squash)' >/etc/exports
+exportfs -ra
+rpc.mountd -N 3
+rpc.nfsd -N 3 4
+runcheck(){
+ export HL_TEST_EMPTY_NAS="/mnt/$1" HL_TEST_NAS47_ADDR="10.82.0.1:$2"
+ ip netns exec client bash -c 'mount -t "$1" -o "$2" "$3" "$HL_TEST_EMPTY_NAS" && /check -test.timeout=14m -test.v -test.run "TestLinkLoss47|TestNFS36"' _ "$3" "$4" "$5" 2>&1 |
+ while IFS= read -r line;do
+ echo "$line"
+ case "$line" in
+ *HL47-LINK-DOWN*) ip link set nas0 down ;;
+ *HL47-LINK-UP*) ip link set nas0 up ;;
+ esac
+ done
+}
+echo NAS-NFS
+runcheck nfs 2049 nfs4 vers=4.2,proto=tcp,timeo=20 10.82.0.1:/ || echo NFS-FAILED
+echo NAS-SMB
+modprobe ksmbd
+modprobe cifs
+printf '[global]\nserver string = lab\n[lab]\npath = /srv/smb\nread only = no\nvalid users = root\n' >/etc/ksmbd/ksmbd.conf
+pass=$(cat /proc/sys/kernel/random/uuid)
+ksmbd.adduser -a root -p "$pass"
+ksmbd.mountd
+sleep 2
+runcheck smb 445 cifs "vers=3.0,username=root,password=$pass,serverino,cache=none" //10.82.0.1/lab || echo SMB-FAILED

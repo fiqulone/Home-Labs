@@ -1,0 +1,110 @@
+{
+ "adguard/adguardhome:latest": {
+  "amd64": "sha256:f44c2b346e95d6e52441c24cc3acdebeae1ac2ffefcad88ad8904e4e6216e218",
+  "arm64": "sha256:02ec73cc308823dc7d73863dc41934ebc2c8354341f3360eb2d6279c8b1a9dc7"
+ },
+ "adminer:latest": {
+  "amd64": "sha256:ef2a70227480e583703dd78f3b2bdc47d2a74053599c3110e36e11c889028248",
+  "arm64": "sha256:0fa4adc6c07f6b63b499a63a5524db0ae078ca22d11126e176688a34a15bacd1"
+ },
+ "cloudflare/cloudflared:latest": {
+  "amd64": "sha256:dc11db6ef602e6817b15649c3273ed7f468119fbe90d2879bcac2d2b5b52cf8a",
+  "arm64": "sha256:e159df716ebed6bb27ebd57165c16744c034756bd1b28fff63390367bc9197a3"
+ },
+ "deluan/navidrome:latest": {
+  "amd64": "sha256:318fc74c90d9483804c937c1e7c3481430f5e55f737026677413dc2f9183c975",
+  "arm64": "sha256:a04f8142fd13ad2acbecfd2245734622822a3195b41ed40248e254f17c39f3ac"
+ },
+ "dpage/pgadmin4:latest": {
+  "amd64": "sha256:e0fab578f1d36ff24238b481e276492ef574d33377382e0a4b1785185ca98f85",
+  "arm64": "sha256:1621d00f43efed7230bddf51653c8f0ab8544b34d44c852cc3f03f517d0b9339"
+ },
+ "ghcr.io/home-assistant/home-assistant:stable": {
+  "amd64": "sha256:c4db5b6ae253e6484e896265cce937feb9abfa4e89eb5b27e744f5fa04d24aeb",
+  "arm64": "sha256:59973221d31e6d6f1b59212011a7eb3b35b566806b194378e9900c025b35b010"
+ },
+ "ghcr.io/linuxserver/qbittorrent:latest": {
+  "amd64": "sha256:7a08ca4ff732127d241e96d8623b84cfc852ec76114bea8cd50e529b132c15aa",
+  "arm64": "sha256:f76a788645c8a4200a74c7c59a5a4540b30f24ffc4bbdf8832ec722513ec0be3"
+ },
+ "ghcr.io/paperless-ngx/paperless-ngx:latest": {
+  "amd64": "sha256:a184e5c52e241e0ad03d2c3ab60e656824dcb43666f67253aaafae8e77f3692e",
+  "arm64": "sha256:28ad0e753f723df297a87b940c7922bb145b798c1c5b99ddaac20e5b0501ac6e"
+ },
+ "gitea/gitea:latest": {
+  "amd64": "sha256:8eb9c08f8a29370b597563737e58525fcd593486381068c653f003ab14990375",
+  "arm64": "sha256:0afd59fa9bb9830959a2493466a2626a90cf1976ee7180aeda296ff8a0c168ca"
+ },
+ "jc21/nginx-proxy-manager:latest": {
+  "amd64": "sha256:84d996fe85497a0498da010964b3637f54bce031fa4f4c01a780a25c258a0ac2",
+  "arm64": "sha256:a2be2ed86b3c31dd4f6e0aea5382bd92a4a5f3dac6d33305dcb5d1d213c82538"
+ },
+ "jellyfin/jellyfin:latest": {
+  "amd64": "sha256:7da5184caa38c553f219f6772476540081f392a68049e2b68c923f6daf877f8e",
+  "arm64": "sha256:c9f6c6d162f8eedc7344a7c66fb4a2f1fe5c871322794ba477a38ca04add9405"
+ },
+ "jlesage/jdownloader-2:latest": {
+  "amd64": "sha256:0cdee0d17ccaab960d28bc7f4f41f1ab65057d123249c882c541c6f87f4df465",
+  "arm64": "sha256:63f6e0c2ba112f58d384c20d665840c4bd63cef815c3f0f8094cb67c6691ca13"
+ },
+ "louislam/uptime-kuma:1": {
+  "amd64": "sha256:88f41c2fcf67b4801aa80cd05c27c02c771e0cc8c667c7be5e4fc2251bf44728",
+  "arm64": "sha256:7752fbff2af719c1aa40c80d50ab36cd15edd582ff0cd8aadc4f6cdeca0c221e"
+ },
+ "mariadb:11.4": {
+  "amd64": "sha256:2d8656065c956480df99c4ffb304ecf7e351195bff5b46ab8aefaad644dd36dd",
+  "arm64": "sha256:3781fd5fc2ae4e93f0a03491094acd7ea38c85c271b4b63e1ec84ba02b96e8d6"
+ },
+ "mongo:8.0": {
+  "amd64": "sha256:1330e3debc7dd71e268736767218376a66726de6bd8a0c401eaf15291204b181",
+  "arm64": "sha256:6661e5c4a860b1a0dbb9101f7b84a382b0d3d5698e04d74c478890050f53ea7d"
+ },
+ "mysql:8.4": {
+  "amd64": "sha256:539c92df902f18a8128404ed8f13ed30a5fb12ae6b0849187aafaa0e278cf7c0",
+  "arm64": "sha256:499bc21f390219c18d05b092c84d667bbcc1dcad282fbdf5a467b90e2cf092f6"
+ },
+ "nextcloud:apache": {
+  "amd64": "sha256:83198f8963964ecc32e373af91b18f3b19600c51afd9d3ec908d52099c22def8",
+  "arm64": "sha256:d118bb3d0cdb10b7a370701f50122303609069c4fc99dde204282d6355fede65"
+ },
+ "p3terx/aria2-pro:latest": {
+  "amd64": "sha256:41eb2a91901b7b612f7eb87a617ad05aa02e3f7ed0b7e9531e805818608f99ca",
+  "arm64": "sha256:b121ddfd839a17397238368e1628364f530cdb0e356cc4895d9cd03c99827004"
+ },
+ "p3terx/ariang:latest": {
+  "amd64": "sha256:fa815147e7b40dadc05158b6feb262c43314e649da03cbc28685c4e5dcfc9a0e",
+  "arm64": "sha256:c1838b71b234c9791fcffe0267d493fbdfe242b7f172a172f77ad7c8e00598ca"
+ },
+ "phpmyadmin:latest": {
+  "amd64": "sha256:d1861db59fafd4cb6380f669079f92ec0396a3507c0b5839134e9ffc70440801",
+  "arm64": "sha256:5d2be45ea79867ea92d99d2a4d62132bfba6bcbbc3b1f260317dccbeaa6575ad"
+ },
+ "pihole/pihole:latest": {
+  "amd64": "sha256:52762e1620160b1e8cb3e12c585d0d0b0df901395c2bad6b514db379e526a9fb",
+  "arm64": "sha256:13089e5c4d33c5cd8eb7b011949a380145f3ff1405dea24c81dd54dcb255b792"
+ },
+ "postgres:16-alpine": {
+  "amd64": "sha256:a21b89cba8b1d2fde2c32d6bf5b50d540ab370ac05e93dfc63ad36a8893341ae",
+  "arm64": "sha256:0c39272ad29a6727398a3544a91ccdcc54752fd9224c56c9554638a8c02b8fac"
+ },
+ "postgres:17-alpine": {
+  "amd64": "sha256:a14efa697bb582f59212a4f2005ba9429e8d5d1211c0473420c5355b81413006",
+  "arm64": "sha256:9124959a4a853dcfc415b43f7f57ba1b40cb44358498014d61bcc5dfc44e0767"
+ },
+ "redis:7-alpine": {
+  "amd64": "sha256:e4ee3e03ce8f75471f40937a7c6b2b0e500390b6812fcdf5cb32c01295ded446",
+  "arm64": "sha256:52d1ea8a654b10f06af3ecda4e9dbcd035c7868b5c49ee7975de917f81de13db"
+ },
+ "syncthing/syncthing:latest": {
+  "amd64": "sha256:a250857548bf876094264846dc34fb3edfdb41421d84325596d16a138a21e4f5",
+  "arm64": "sha256:3d09b72bc0452fa73560faff741e5443148cc31f8aa22c15ff965d796d7bb2d0"
+ },
+ "tailscale/tailscale:stable": {
+  "amd64": "sha256:91b7c58cbce2f1273f1d76046892fcd45b8cdd5efe70a45c8ede53d041e89688",
+  "arm64": "sha256:8934bed5f68e80c5f9c881f62c65909223ee660432946c10ad212d958fc2c2bb"
+ },
+ "vaultwarden/server:latest": {
+  "amd64": "sha256:f8863ab2519364bfc657144006682a830784e0bb501606d5e34516ee76b60b5c",
+  "arm64": "sha256:2c45fafac6673687cfd50408c537e966d89fa6c53f21dc6de6a4ff5c2a175630"
+ }
+}

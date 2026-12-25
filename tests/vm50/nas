@@ -1,0 +1,55 @@
+set -euo pipefail
+grep -qw hlvm50 /proc/cmdline || exit 2
+cp /usr/share/netconfig /etc/netconfig
+printf "nfs 2049/tcp\nnfs 2049/udp\nsunrpc 111/tcp\nsunrpc 111/udp\n" >/etc/services
+printf "tcp 6 TCP\nudp 17 UDP\n" >/etc/protocols
+echo 'nobody:x:65534:65534:nobody:/:/bin/false' >>/etc/passwd
+echo 'nogroup:x:65534:' >>/etc/group
+mkdir -p /var/lib/nfs/{rpc_pipefs,v4recovery} /run/lock /etc/ksmbd /mnt/{nfs,smb}
+export PATH=/usr/sbin:/usr/bin:/bin
+ln -sf /usr/bin/kmod /sbin/modprobe
+modprobe virtio_net
+ip link set eth0 up
+if grep -qw cut=server /proc/cmdline;then
+ ip addr add 10.82.0.1/24 dev eth0
+ modprobe nfsd
+ mount -t nfsd nfsd /proc/fs/nfsd
+ echo '/mnt/nfs 10.82.0.2(rw,sync,fsid=0,no_subtree_check,no_root_squash)' >/etc/exports
+ exportfs -ra
+ rpc.mountd -N 3
+ rpc.nfsd -p 2049 -N 3 4
+ modprobe ksmbd
+ printf '[global]\nserver string = lab\n[lab]\npath = /mnt/smb\nread only = no\nvalid users = root\n' >/etc/ksmbd/ksmbd.conf
+ ksmbd.adduser -a root -p "$(cat /key)"
+ ksmbd.mountd
+ echo NAS50-READY
+ sleep 2400
+else
+ ip addr add 10.82.0.2/24 dev eth0
+ modprobe nfs
+ modprobe nfsv4
+ modprobe cifs
+ cp -L /usr/sbin/mount.nfs4 /mount.nfs4
+ cp -L /usr/sbin/mount.cifs /mount.cifs
+ chmod 755 /mount.nfs4 /mount.cifs
+ /mount.nfs4 10.82.0.1:/ /mnt/nfs -o vers=4.2,proto=tcp,timeo=20 || { dmesg | tail -12;exit 1; }
+ /mount.cifs //10.82.0.1/lab /mnt/smb -o "vers=3.0,username=root,password=$(cat /key),serverino,cache=none"
+ for protocol in nfs smb;do
+  port=2049
+  if [ "$protocol" = smb ];then port=445;fi
+  echo "$protocol"
+  if [ "$protocol" = smb ];then
+   HL_TEST_EMPTY_NAS=/mnt/smb /check -test.timeout=4m -test.v -test.run '^TestSMBInterrupt40$'
+  fi
+  HL_TEST_EMPTY_NAS="/mnt/$protocol" HL_TEST_NAS47_ADDR="10.82.0.1:$port" /check -test.timeout=14m -test.v -test.run 'TestReadOnlyNAS53|TestLinkLoss47|TestNFS36' 2>&1 |
+  while IFS= read -r line;do
+   echo "$line"
+   case "$line" in
+    *HL47-LINK-DOWN*) ip link set eth0 down ;;
+    *HL47-LINK-UP*) sleep 30;ip link set eth0 up ;;
+   esac
+  done
+  umount /mnt/$protocol
+ done
+ echo NAS50-PASS
+fi

@@ -1,0 +1,19 @@
+test -f /root/hl-vm47 && grep -qw hlvm47 /proc/cmdline && test "$(cat /proc/1/comm)" = systemd || exit 2
+set -exo pipefail
+cd /root
+tar --no-same-owner -xf guest.tar -C /
+groupadd -f docker
+for i in iptables ip6tables;do ln -sf /usr/sbin/$i-nft /usr/sbin/$i; done
+test -x /usr/sbin/docker-proxy && test -x /usr/bin/busybox || exit 2
+systemctl daemon-reload
+systemctl start docker || { journalctl -u docker -n 20 --no-pager; exit 1; }
+docker version
+docker compose version
+mkdir -p mini/bin
+cp /usr/bin/busybox mini/bin/
+ln -sf busybox mini/bin/sh
+tar -C mini -cf - . | docker import - homelabs-test:local
+export HL_DOCKER_SOCKET=/run/docker.sock HL_TEST_RESTART48=1 HL_LAB_RESTORE44=1 HL_LAB_DOCKER=1
+./check -test.v -test.run 'TestStackRestore44|TestLab35Engine'
+systemctl restart docker
+docker info --format "{{.ServerVersion}}"

@@ -1,0 +1,21 @@
+port 1194
+proto udp
+dev tun
+ca /path/openvpn/ca.crt
+cert /path/openvpn/server.crt
+key /path/openvpn/server.key
+dh none
+tls-crypt /path/openvpn/tc.key
+server 10.9.0.0 255.255.255.0
+ifconfig-pool-persist /path/openvpn/ipp.txt
+client-config-dir /path/openvpn/ccd
+ccd-exclusive
+management /path/openvpn/management.sock unix
+keepalive 10 120
+data-ciphers AES-256-GCM:AES-128-GCM
+auth SHA256
+tls-version-min 1.2
+persist-key
+persist-tun
+status /path/openvpn/status.log
+verb 3

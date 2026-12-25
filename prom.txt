@@ -1,0 +1,7 @@
+Uji dua tes Qucloud asli Home Labs v107 di VM Linux terisolasi. Baca AGENTS.md dan progress.md. Gunakan Go 1.24.7. Dari akar proyek, jalankan (cd web && npm ci && npm run build).
+
+Atur HL_TEST_QUCLOUD_BINARY ke jalur absolut biner asli dan HL_TEST_QUCLOUD_FRESH=1. Untuk migrasi, atur HL_TEST_QCMIG ke jalur absolut salinan .qcmig uji dan HL_TEST_QCMIG_PASSPHRASE melalui pengelola rahasia. Jangan cetak rahasia atau gunakan data produksi.
+
+go test -v -count=1 -run '^(TestQucloudFreshReal98|TestQucloudReal98)$' ./internal/httpapi
+
+Laporkan PASS/FAIL/SKIP per tes dan kendalanya. Jika masukan migrasi belum tersedia, tetap uji instalasi baru. Jangan hitung SKIP sebagai lulus. Perbarui laporan dan jalankan pemeriksaan wajib proyek.

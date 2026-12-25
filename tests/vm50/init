@@ -1,0 +1,44 @@
+#!/bin/busybox sh
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+test $$ = 1 && grep -qw hlvm50 /proc/cmdline || exit 2
+mount -t sysfs sys /sys
+test -f /nas || touch /nas
+mount -t devtmpfs dev /dev
+trap 'sync; echo o >/proc/sysrq-trigger; sleep 10' EXIT
+if test -f /virtio_blk.ko;then insmod /virtio_blk.ko;fi
+sleep 1
+test -b /dev/vda || { echo HL50-ABORT; exit 1; }
+mount -t ext4 /dev/vda /mnt
+cat /proc/sys/kernel/random/boot_id
+export GOMAXPROCS=1
+if grep -qw docker50 /proc/cmdline; then
+ mkdir /new
+ mount -t tmpfs tmpfs /new
+ mkdir -p /new/dev /new/sys /new/proc /new/mnt
+ cp -a /bin /etc /sbin /tmp /usr /var /root /run /check /docker50 /maria /mysqltest /nas /system /new/
+ if test -f /key;then cp /key /new/;fi
+ for d in dev sys proc mnt; do mount --move /$d /new/$d; done
+ exec /bin/busybox switch_root /new /bin/sh /docker50
+fi
+export HL_TEST_VM_DIR=/mnt/sql
+if grep -qw cut=sql /proc/cmdline;then
+ HL_TEST_VM_STAGE=write /check -test.v -test.run '^TestPower41$'
+ exit 1
+fi
+if grep -qw cut=verify /proc/cmdline;then HL_TEST_ENGINE50=1 HL_TEST_FAULT_VM=1 TMPDIR=/mnt /check -test.v -test.run '^(TestDrives50|TestPower41|TestFaults41|TestSocketPeer50|TestPGAdminAccess42)$';fi
+export HL_TEST_CUT46=/mnt
+for phase in backup extract sync;do
+ if grep -qw "cut=$phase" /proc/cmdline;then
+  HL_TEST_PHASE46=$phase /check -test.v -test.run '^TestCutArchive46$'
+  exit 1
+ fi
+ if test -d /mnt/$phase; then
+  HL_TEST_REBOOT46=1 HL_TEST_PHASE46=$phase /check -test.v -test.run '^TestCutArchive46$'
+  echo "RECOVERED $phase"
+ fi
+done
+umount /mnt
+echo POWER50-DONE

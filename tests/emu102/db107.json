@@ -1,0 +1,65 @@
+{
+  "PostgreSQL": [
+    "TestPGForeignTablespaceDowngrade79",
+    "TestPGSecurityDefinerPublicBlocksRead91",
+    "TestPGPublicViewSelectBlocksRead94",
+    "TestPGPublicColumnSelectBlocksRead95",
+    "TestPGDefaultPublicSelectBlocksRead95",
+    "TestPGPublicLargeObjectSequenceSelectBlocksRead97",
+    "TestPGDowngradePartialWrite73",
+    "TestPGReadPatchCleansPartialWrite76",
+    "TestPGPublicWriteBlocksReadPatch76",
+    "TestPGDefaultPublicWriteBlocksRead77",
+    "TestPGCreateExistingUserNoStrip78",
+    "TestPGDowngradeOwnedObjects78",
+    "TestPGParameterGrant78",
+    "TestPGPostGrantReadRevokesDatabaseWrite88",
+    "TestPGRevokeSession62",
+    "TestPGPartialGrant63",
+    "TestPGDefaultType64",
+    "TestPGLargeObject65",
+    "TestPGLargeObjectGrantor65",
+    "TestPGPublicExcess66",
+    "TestBundledPostgresRights68",
+    "TestEngines"
+  ],
+  "MariaDB": [
+    "TestSQLWildcardGrantBlocksDowngrade79",
+    "TestSQLDeletedUserNotResurrected79",
+    "TestSQLProxyGlobalPrivBlocksDowngrade79",
+    "TestSQLPostGrantReadCleansWrite79",
+    "TestSQLDowngradePartialWrite73",
+    "TestSQLRevokeSession62",
+    "TestSQLPartialGrant63",
+    "TestSQLHostOther64",
+    "TestSQLRestoreConflict64",
+    "TestLab35SQL/mariadb"
+  ],
+  "MySQL": [
+    "TestMySQL8WildcardProxyBlocksDowngrade79",
+    "TestMySQL8DowngradePartialWrite75",
+    "TestMySQL8DowngradePartialRevokesOff75",
+    "TestMySQL8ShadowSession75",
+    "TestMySQL8CatalogPartial63",
+    "TestMySQL8HostOther64",
+    "TestMySQL8RestoreConflict64",
+    "TestLab35SQL/mysql"
+  ],
+  "MongoDB": [
+    "TestMongoShadowAuthSourceBlocks79",
+    "TestMongoViewRestore72",
+    "TestMongoTimeseriesClustered72",
+    "TestMongoViewBundleReject72",
+    "TestMongoSession63",
+    "TestMongoRevokeEmpty64",
+    "TestMongoIndexRestore66",
+    "TestMongoRestoreInterrupted66",
+    "TestMongoEditorRole66"
+  ],
+  "local": [
+    "TestTerminalQuickExit57",
+    "TestContainerTerminalDescendant58",
+    "TestRedisACL46",
+    "TestRecipeLifecycleAll100/nginxproxymanager"
+  ]
+}

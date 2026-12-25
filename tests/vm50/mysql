@@ -1,0 +1,17 @@
+set -eu
+grep -qw cut=mysql /proc/cmdline && grep -qw hlvm50 /proc/cmdline && test ! -e /mnt/mysql || exit 2
+umask 077
+mkdir /mysql
+mount -t ext4 -o ro /dev/vdc /mysql
+export PATH=/mysql/bin:$PATH LD_LIBRARY_PATH=/mysql/lib
+export HL_LAB_SQL=$(cat /proc/sys/kernel/random/uuid)
+printf "CREATE USER 'tester'@'127.0.0.1' IDENTIFIED BY '%s';\nGRANT ALL PRIVILEGES ON *.* TO 'tester'@'127.0.0.1' WITH GRANT OPTION;\n" "$HL_LAB_SQL" >/mnt/ini
+set -- --no-defaults --user=root --basedir=/mysql --datadir=/mnt/mysql --innodb-buffer-pool-size=32M --performance-schema=OFF
+mysqld "$@" --initialize-insecure >/tmp/initlog 2>&1 || { tail /tmp/initlog;exit 1; }
+mysqld "$@" --port=59435 --bind-address=127.0.0.1 --socket=/mnt/my.sock --mysqlx=OFF --partial-revokes=ON --init-file=/mnt/ini >/tmp/serverlog 2>&1 &
+pid=$!
+for i in $(seq 1 90);do grep -q 'ready for connections' /tmp/serverlog && break;sleep 1;done
+grep 'ready for connections' /tmp/serverlog || { tail /tmp/serverlog; exit 1; }
+HL_TEST_DUMP=1 HL_TEST_RESTORE=1 /check -test.v -test.run '^TestLab35SQL$/mysql'
+kill -TERM "$pid"
+wait "$pid"
