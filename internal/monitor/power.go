@@ -2,6 +2,7 @@ package monitor
 
 import (
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -9,6 +10,9 @@ import (
 )
 
 var sysRoot = "/sys"
+var procRoot = "/proc"
+
+var cpuTModel = regexp.MustCompile(`\b[0-9]{4,5}T\b`)
 
 type powerCounter struct {
 	name, path string
@@ -200,8 +204,10 @@ func (s *sampler) power(now time.Time) (any, string, Object) {
 }
 
 func powerPreset() (float64, float64) {
-	product := strings.ToLower(read(sysRoot+"/class/dmi/id/product_name") + " " + read(sysRoot+"/class/dmi/id/sys_vendor"))
-	if strings.Contains(product, "optiplex") && strings.Contains(product, "micro") {
+	product := strings.ToLower(read(sysRoot+"/class/dmi/id/product_name") + " " + read(sysRoot+"/class/dmi/id/product_family") + " " + read(sysRoot+"/class/dmi/id/sys_vendor"))
+	chassis := read(sysRoot + "/class/dmi/id/chassis_type")
+	cpu := read(procRoot + "/cpuinfo")
+	if (strings.Contains(product, "optiplex") && strings.Contains(product, "micro")) || chassis == "35" || cpuTModel.MatchString(cpu) {
 		return 5, 0.87
 	}
 	return 15, 0.80

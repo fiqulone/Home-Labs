@@ -332,10 +332,14 @@
                 <dd id="cpuTemp">—</dd>
               </div>
             </dl>
-            <div class="powerStrip" id="powerStrip" title="Daya total server">
-              <span class="powerLabel">Daya total<small id="powerSource">Mengukur…</small></span>
+            <div class="powerStrip" id="powerStrip">
+              <span class="powerLabel">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" />
+                </svg>
+                Daya
+              </span>
               <strong id="powerValue">—</strong>
-              <span class="powerCost" id="powerCost"></span>
             </div>
           </article>
           <article class="g network" id="network" tabindex="-1" aria-label="Trafik jaringan server">

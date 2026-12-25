@@ -1146,17 +1146,15 @@
       }
       .powerLabel {
         display: flex;
-        flex-direction: column;
-        gap: 1px;
-        font-size: 13px;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
         font-weight: 700;
         min-width: 0;
       }
-      .powerLabel small {
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--soft);
-        line-height: 1.35;
+      .powerLabel svg {
+        color: #ffb545;
+        flex: none;
       }
       #powerValue {
         margin-left: auto;
@@ -1164,17 +1162,6 @@
         font-weight: 800;
         letter-spacing: -0.5px;
         white-space: nowrap;
-      }
-      .powerCost {
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--soft);
-        white-space: nowrap;
-      }
-      @container (max-width:340px) {
-        .powerCost {
-          display: none;
-        }
       }
       .fmAct {
         flex: none;

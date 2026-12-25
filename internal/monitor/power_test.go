@@ -16,9 +16,9 @@ func fakeSys(t *testing.T, files map[string]string) string {
 			t.Fatal(name)
 		}
 	}
-	old := sysRoot
-	sysRoot = root
-	t.Cleanup(func() { sysRoot = old })
+	old, oldProc := sysRoot, procRoot
+	sysRoot, procRoot = root, filepath.Join(root, "proc")
+	t.Cleanup(func() { sysRoot, procRoot = old, oldProc })
 	return root
 }
 
@@ -127,5 +127,30 @@ func TestWallEstimate114(t *testing.T) {
 	}
 	if _, _, _, ok := wallEstimate("battery", 10); ok {
 		t.Fatal("baterai terukur, bukan estimasi dinding")
+	}
+}
+
+func TestPowerPreset115(t *testing.T) {
+	fakeSys(t, map[string]string{
+		"class/dmi/id/product_name": "OptiPlex 7010",
+		"class/dmi/id/sys_vendor":   "Dell Inc.",
+		"class/dmi/id/chassis_type": "35",
+	})
+	if base, efficiency := powerPreset(); base != 5 || efficiency != 0.87 {
+		t.Fatal("optiplex micro chassis", base, efficiency)
+	}
+	fakeSys(t, map[string]string{
+		"proc/cpuinfo": "model name : Intel(R) Core(TM) i5-10500T CPU @ 2.30GHz",
+	})
+	if base, efficiency := powerPreset(); base != 5 || efficiency != 0.87 {
+		t.Fatal("cpu seri T", base, efficiency)
+	}
+	fakeSys(t, map[string]string{
+		"class/dmi/id/product_name": "Desktop",
+		"class/dmi/id/chassis_type": "3",
+		"proc/cpuinfo":              "model name : Intel(R) Core(TM) i5-10500 CPU @ 3.10GHz",
+	})
+	if base, efficiency := powerPreset(); base != 15 || efficiency != 0.80 {
+		t.Fatal("preset umum", base, efficiency)
 	}
 }

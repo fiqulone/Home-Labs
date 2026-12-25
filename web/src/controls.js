@@ -760,38 +760,7 @@ export function mountDashboard(sample) {
     const wall = Number.isFinite(data.powerWall) ? data.powerWall : null;
     const watt = wall ?? measured;
     const fmtW = (value) => value.toFixed(1).replace(".", ",") + " W";
-    const powerLabels = {
-      platform: "Total platform (RAPL psys)",
-      "cpu+dram": "CPU + DRAM (RAPL)",
-      cpu: "Paket CPU (RAPL)",
-      sensor: "Sensor board",
-      battery: "Baterai",
-    };
     $("powerValue").textContent = watt === null ? "—" : fmtW(watt);
-    $("powerCost").textContent =
-      watt === null
-        ? ""
-        : "±Rp " +
-          Math.round((watt / 1000) * 24 * 1444.7).toLocaleString("id-ID") +
-          "/hari";
-    $("powerSource").textContent =
-      measured === null
-        ? "Sensor tidak tersedia"
-        : wall === null
-          ? "Terukur · " + (powerLabels[data.powerSource] || "Sensor")
-          : "Estimasi dinding · terukur " +
-            fmtW(measured) +
-            (data.powerBase ? " + base " + fmtW(data.powerBase) : "") +
-            " ÷ efisiensi " +
-            Math.round((data.powerEfficiency || 1) * 100) +
-            "%";
-    const parts = Object.entries(data.powerParts || {})
-      .map(([name, value]) => name + " " + fmtW(Number(value)))
-      .join(" · ");
-    $("powerStrip").title =
-      (wall === null ? "Daya terukur" : "Estimasi daya dinding dari sensor") +
-      (parts ? " (" + parts + ")" : "") +
-      ". Kalibrasi dengan watt meter untuk angka pasti. Biaya memakai tarif R-1 1300/2200 VA Rp1.444,70/kWh.";
     showUptime(data.uptime);
     diskError = error || data.diskError || "";
     drives = data.disks || [];
