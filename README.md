@@ -1,6 +1,10 @@
-**Paket source ringan v56** · [Antrean agen](TASKS.md) · Mulai dari [README-SOURCE.md](README-SOURCE.md) sebelum instalasi. [Prompt agen](Prompt-Hemat-v53.txt).
+# Home Labs · Linux AMD64 dan ARM64
 
-# Home Labs v56 · Paket uji Linux
+[Rilis terbaru](https://github.com/fiqulone/Home-Labs/releases/latest) menyediakan ZIP per arsitektur dan SHA256SUMS. Installer mendeteksi arsitektur server. Gunakan hanya di LAN tepercaya.
+
+Untuk rilis perbaikan, naikkan `RELEASE_VERSION` di `install.sh` (misalnya `1.1.0` → `1.1.1`), commit, lalu kirim tag yang sesuai (`v1.1.1`). GitHub Actions memeriksa kecocokan tag dan membuat kedua ZIP. Nomor build internal panel tetap terpisah.
+
+## Catatan lama v56 · Paket uji Linux
 
 Immich dihapus permanen. Qucloud native menggantikannya dengan setup nama/email/kata sandi admin, storage otomatis lokal, dan migrasi .qcmig dari VPS. WireGuard berjalan native dari proyek Network Server, bukan kontainer. Lihat [NATIVE.md](docs/NATIVE.md) dan [UJI-v56](docs/UJI-v56.md).
 

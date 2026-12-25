@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-HL_VERSION="${HL_VERSION:-111}"
+RELEASE_VERSION=1.1.0
+HL_VERSION="${HL_VERSION:-$RELEASE_VERSION}"
+HL_VERSION="${HL_VERSION#v}"
 HL_PORT="${HL_PORT:-8787}"
 HL_PREFIX="${HL_PREFIX:-/opt/homelabs}"
 HL_STATE="${HL_STATE:-/var/lib/homelabs}"
@@ -60,9 +62,9 @@ pasang_dependensi() {
       if apt-cache show "$kandidat" >/dev/null 2>&1; then kompos="$kandidat"; break; fi
     done
   fi
-  local paket=(util-linux iproute2 curl ca-certificates smartmontools)
+  local paket=(util-linux iproute2 curl ca-certificates smartmontools unzip)
   if [ "$HL_NO_DOCKER" != "1" ]; then
-    paket=(docker.io util-linux iproute2 curl ca-certificates smartmontools)
+    paket+=(docker.io)
     if [ -n "$kompos" ]; then paket+=("$kompos"); fi
   fi
   info "Memasang dependensi sistem: ${paket[*]} ..."

@@ -79,3 +79,5 @@ Sisa yang bisa dibuktikan di VM sandbox sudah ditutup sampai v97. Berikut sisa p
 ## Mulai pengujian
 
 Gunakan [README-SOURCE.md](README-SOURCE.md) untuk build bersih dan [tests/vm50/README.md](tests/vm50/README.md) untuk VM. Go memerlukan web/dist saat kompilasi. Untuk #09, cek prasyarat di internal/httpapi/vendor41_test.go dan vendorrestore48_test.go. Di VM terisolasi gunakan Docker sungguhan, HL_LAB_DOCKER=1, HL_TEST_VENDOR_RESTORE=1, HL_TEST_VENDOR_APP sesuai ID aplikasi dan opsi pada baris terkait. Jangan jalankan skrip init guest di host. Jangan mengirim token ke chat.
+Rilis GitHub (tugas 28) · v1.1.0 untuk build 111. Rilis perbaikan berikutnya v1.1.1.
+

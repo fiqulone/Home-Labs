@@ -1,4 +1,4 @@
-c817a6167fd32de79d5fd814f8df1a4daa0bcf3d59d53f51b3052c7b647a1f84  ./.github/workflows/release.yml
+61aad812be493735d5bd8e46a7b4469f06fc5157fb7f49fb02953a49bc641ec7  ./.github/workflows/release.yml
 e7eaf55a6ac670165a3fccbcaa777ba6e27c1822b66299edb149218b1fedc5c2  ./AGENTS.md
 b257fbdfa80003af7938e733b4a61ba1b8ef4999d4748c199f9cfb518780f0ed  ./.gitignore
 63be0243e7a0a7eb6805c3caa6e4ba1e64ee4f8f3062327449f931aae678cfab  ./DESIGN.md
@@ -20,8 +20,8 @@ bf5cda7593f5a3051cf702ee8c80a39a86437282efb6c20a3b859dbf490c0a93  ./Home-Labs-Te
 bb76075b3e10c78ddb8f83df3bb5818f261f4597e9ede27fe9708b63fad7dbaa  ./PROMPT-DATABASE.md
 1d7a5a9c352da267acd6133fc6d7ba1b30fa335355f2c01efccb8e4df29996c5  ./Prompt-Hemat-v53.txt
 62d8143f128804aee851e966f3b56a61c8ebd1f111a28e4a5d13893cdf0a2b9c  ./README-SOURCE.md
-89ffdeffe784acaf6ae2a373ad20836df205a9284fc870b8ae088fe9ec238674  ./README.md
-c0c948138cc0e68126d2721b473f26086d00045741dd6efc7dcfe4453e2b4d97  ./TASKS.md
+3252fcd0d4ada75400876aa4a2d7deb904e706dc2f531374086dd63c9bf096f7  ./README.md
+0f83da49af5a9038511e7cd504a3640f8fc1430b9c9c24c4bf19e028f27a9ecc  ./TASKS.md
 376d9ce45987ed502bd6a687ea300d16d810d53d184afe7780877b9ba8b76525  ./arsip/Home-Labs-Aplikasi-v2.html
 7f8d7bad579dbb98bf3f686283ad4435173db4cd72b5be94fd279bce789e594d  ./arsip/Home-Labs-Aplikasi-v3.html
 0ccdf2928b0caa9421912014cb9295369531a2af3d420df72021d232a793012f  ./arsip/Home-Labs-Aplikasi-v4.html
@@ -214,7 +214,7 @@ d7383ec6f35ed840b0969934c335dd9c702d49ee0ba4faf36ebad03b71b3e95e  ./docs/visual-
 bc50c4388c505066606422c5ca2083584491c110d62f46007aad05230b658ca1  ./go.mod
 97ddeeb0a48ae5f150d91aa0fb736597e0d6034ebd7b6fdf510bed34dd41a0c9  ./go.sum
 c640911a60c3b321c90eb1414f9f77009f51080aa06dd01af634533171a9dcf0  ./homelabs
-7a74fd19ecdd21682d07c92bd9ff12a49c73e3e0f84d57e3d74812f51ec2abe6  ./install.sh
+039399257fdab87318c409078925df7ff8430bb9876278ec0e70aa7f737424f6  ./install.sh
 1f1ed0b7911dd26158c4bebfe582ef27f0c36f7f2ab1960dc1d99090eaa1c3db  ./internal/files/backslash92_test.go
 9b7c7fdeea88c0caaecb42a8b588c5ad1c504fa8bf0e34af59536b43fe526dd1  ./internal/files/cache79_test.go
 d59565b7602b839f36ecb397201851365dfbccfed5748b62a7cca43a76b384ec  ./internal/files/cursor90_test.go
@@ -520,7 +520,7 @@ be993ac724a7ee19a1e81258f9b2ee48ea32c3ce28f5abe04878ac681668d303  ./native/vpnma
 87fb4be3671b0bf5c9f97cc2693a8b4c01a2355ef06760f4620464d9aa40923d  ./native/vpnmanager/web/openvpn.svg
 2d834510d17264fe90e3c0c117f874be0c8163f7d06254a0e4c1dda37600c89f  ./native/vpnmanager/web/wireguard.svg
 f7d4061afdf88cfb401454990330d8000290b7c0748b4b644df9cff09c8b434c  ./native/vpnmanager/wg.go
-eb24ab8f9ab79baa5632fc59440bc383c8dbf3397d25cc672718066c202179da  ./progress.md
+cbfc667efbb9d1521729ddf971f6d19f6a3c178ebb294d584bd7a8ba6a5873a5  ./progress.md
 3db9c02d569b112de6c50ff7cfaaa9bb66a2acb58f6b2880bd04319470508555  ./prom.txt
 c7ca4b8723f42fef89359a64f6eebd0550abd8013dfa18375e9339c1da01f57e  ./tests/docker48/commands
 2218c4dcfc7c33e7bfac8ef4bcb1b4fa636bb33f4b584dd9aadd641a7bed5dc6  ./tests/docker48/guest
@@ -662,7 +662,7 @@ da21c0deaef48f41ad336ba066dcf112d8e2eaa95064c897f42e4addd0adc5a7  ./tools/homela
 d70b29ea9eb1531631ec471d8028c165314fc5257477e96fb1cc4734d49eb3fc  ./tools/install.py
 1769afd03ca1b39d5974102c99d5573df859c261a9038cc4e12976ceb9b8d6a0  ./tools/pantau-update.sh
 01d863c1318f6c54f9695496ef3e96bf1bb3d9078b678fdcb29ea9d4a7be9a4b  ./tools/prepare-app.py
-a28094ddee996cd9e9f2aba0287561fac6e616b551961e6818639864529d1430  ./tools/release.sh
+998c0bf6ae1faa4c668a807ede86140465e9753e9db4932769e86dad519463aa  ./tools/release.sh
 17160224768898b971e094a6e0d0aeb3eeac76401864cb4e72e2d12fc5425540  ./tools/uji-resep.sh
 737df80acfaa51bc1af250ea497342c4add2fc452be1031bcd81c5bb8a53d5a6  ./web/embed.go
 7e5a03acecc903beb2bfcfcf82ca251019f9821cd003813fd19459e79947379e  ./web/index.html

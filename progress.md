@@ -4,7 +4,7 @@
 
 | Penanda | Posisi terakhir |
 |---|---|
-| Tahap | v111 · 25 Desember 2026 · install.sh satu perintah banner biru Home Labs by bangfiqul, panel LAN HTTP IP privat; storage HOME otomatis dan suhu drive. |
+| Tahap | Rilis GitHub v1.1.0 · build internal 111 · 25 Desember 2026 |
 | Status | [TASKS.md](TASKS.md), [UJI-v111](docs/UJI-v111.md), [NATIVE](docs/NATIVE.md). |
 | Terakhir selesai | install.sh membuat `/HOME/Files`, mendaftarkan HOME sekali (verifikasi penanda lama, sebagian ditolak aman), menjalankan layanan dengan `-files`, memuat `drivetemp`; monitor menampilkan suhu drive hwmon drivetemp/NVMe; kartu Drive di Storage Manager yang partisinya terdaftar membuka Files. Installer dijalankan nyata di mesin sesi: HOME terdaftar, rerun idempoten, layanan aktif. Lanjutan: install.sh memasang dependensi apt (docker.io, Compose, util-linux, iproute2, curl, ca-certificates; HL_NO_DOCKER/HL_SKIP_DEPS untuk melewati), menjalankan docker, membuka port panel di ufw/firewalld aktif hanya ke alamat bind, menulis HL_DOCKER_SOCKET dan HL_CONTAINER_SHELL=1 pada unit; socket() kini juga menemukan /run/docker.sock sistem. Berikutnya: daya RAPL paket CPU (powerW) tampil di vital Suhu CPU beserta estimasi biaya harian tarif R-1 1300/2200 VA; SMART/kesehatan dan suhu drive dari smartctl (USB lewat sat) di tab Drive tanpa menu baru, probe latar dengan cache; ikon Files per jenis (pdf/gambar/video/audio/teks/arsip). Keputusan pemilik lokal: Files browse=1 menjelajahi akar volume terdaftar dengan salin/pindah/unggah (POST files/upload|copy|move, kontrak 121 rute), folder privat panel tetap dikunci; drive DATA mesin sesi didaftarkan sebagai volume data. |
 | Langkah berikutnya | Verifikasi login pemilik di panel produksi untuk kartu Storage, Files dan terminal container, bukti fisik/ARM64, suhu drive di perangkat sasaran, paket .qcmig produksi dengan passphrase pemilik, akun eksternal. Lihat sisa di UJI-v110. |
@@ -95,6 +95,8 @@ Immich gagal pada percobaan pertama karena DNS dan pada percobaan kedua saat pem
 Pertahankan satu penanda utama di atas. Ganti isinya sesuai keadaan aktual, lalu tambah satu entri riwayat per tahap atau serah terima. Catat perubahan pengguna yang relevan. Tandai pekerjaan parsial dan pengujian yang belum dijalankan. Jangan mencatat kata sandi, token atau kunci privat. Ikuti [aturan kerja](docs/ATURAN-KODE.md). Dua sidik di akhir diperbarui oleh alat.
 
 ## Riwayat
+
+- Rilis v1.1.0 · install.sh, tools/release.sh, README dan workflow memakai versi semantik. Uji sintaks, penolakan tag berbeda, ZIP, arsitektur ELF dan checksum lokal lulus. Publikasi dan unduhan publik perlu diverifikasi setelah push. Berikutnya v1.1.1.
 
 - v111 lanjutan · 25 Desember 2026 · Persiapan GitHub: repo git lokal commit 62bf02c + tag v111, remote origin fiqulone/Home-Labs, tools/release.sh membuat zip amd64/arm64 + SHA256SUMS (teruji lewat HL_PACKAGE dan unduhan HL_RELEASE_BASE via stdin), workflow release.yml pada tag v*, default HL_RELEASE_BASE di install.sh menunjuk release repo. Push menunggu login gh pemilik (interaktif browser); sesudah push tag, workflow membuat rilis.
 - v111 lanjutan · 25 Desember 2026 · Mount permanen drive data mesin sesi: entri fstab UUID sdb1 ke jalur yang sama /media/kangqull/DATA (nofail, uid/gid 1000), unit generator fstab aktif, registrasi volume data tetap sah tanpa daftar ulang (panel: data Tersedia 500105736192 byte). Dibuktikan dengan reboot nyata 25 Des 2026 16:04: pencatat boot sementara menulis DATA terpasang pada uptime 17 detik, homelabs+docker active, panel 303; sesudahnya volume home dan data keduanya Tersedia, pencatat dilepas.
@@ -232,6 +234,6 @@ Pertahankan satu penanda utama di atas. Ganti isinya sesuai keadaan aktual, lalu
 
 ## Sidik pemeriksaan
 
-Proyek `17b0e62ba6278a1d94ce2a9c1899f9b6277b631a0b7a689db0b79515d27eb213`
+Proyek `b627630ae6c7ea3d52982805dce2ed59d291836a5f506038357ebb7ddec0ffa8`
 
-Catatan `c6f20f6050711658c47f9e6cdd92e2370354556287055720d72edc67806edadd`
+Catatan `f5881b87efeb99bf4758e914977d4af861e2679c123738ea9b65eae9b9bbe529`

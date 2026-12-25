@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VER=$(sed -n 's/.*panelVersion = \([0-9]*\).*/\1/p' internal/httpapi/version.go | head -1)
-[ -n "$VER" ] || { echo "Versi panel tidak ditemukan di internal/httpapi/version.go" >&2; exit 1; }
+VER=$(sed -n 's/^RELEASE_VERSION=//p' install.sh)
+[[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Versi rilis tidak valid" >&2; exit 1; }
+[[ "${1:-v$VER}" == "v$VER" ]] || { echo "Tag harus v$VER sesuai install.sh" >&2; exit 1; }
 for ARCH in amd64 arm64; do
   for BIN in "homelabs-linux-$ARCH" "wgdash-linux-$ARCH" "rumah-vpn-linux-$ARCH"; do
     [ -f "build/$BIN" ] || { echo "Biner build/$BIN tidak ada. Jalankan tools/build.sh terlebih dahulu." >&2; exit 1; }
