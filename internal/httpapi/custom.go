@@ -14,6 +14,7 @@ type installRequest struct {
 	PrimaryService                            string                   `json:"primaryService,omitempty"`
 	ServiceLimits                             map[string]installLimits `json:"serviceLimits,omitempty"`
 	OptionsRevision                           string                   `json:"optionsRevision,omitempty"`
+	InitialUsername                           string                   `json:"initialUsername,omitempty"`
 	InitialPassword                           string                   `json:"initialPassword,omitempty"`
 	AdminPassword                             string                   `json:"adminPassword,omitempty"`
 	MediaFolder                               string                   `json:"mediaFolder,omitempty"`

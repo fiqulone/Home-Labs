@@ -14,9 +14,26 @@ var layarSource embed.FS
 
 const layarID = "layarrumah"
 const layarImage = "homelabs-layarrumah:local"
-const layarNote = "Bioskop keluarga dari folder media di HOME. Image dibangun lokal dari source tertanam saat pemasangan. Folder media dipasang hanya-baca. Kata sandi keluarga dan admin wajib berbeda, minimal 8 karakter. VAAPI dipakai otomatis bila /dev/dri tersedia."
+const layarNote = "Bioskop keluarga dari folder media di HOME. Image dibangun lokal dari source tertanam saat pemasangan. Folder media dipasang hanya-baca. Login keluarga memakai nama pengguna yang diisi di formulir (bawaan keluarga) dan kata sandi keluarga; kata sandi admin wajib berbeda, minimal 8 karakter. VAAPI dipakai otomatis bila /dev/dri tersedia."
 
 var layarDRI = "/dev/dri/renderD128"
+
+func layarUsername(value string) (string, bool) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "keluarga", true
+	}
+	if len(value) < 3 || len(value) > 32 {
+		return "", false
+	}
+	for i, r := range value {
+		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || i > 0 && (r == '.' || r == '_' || r == '-') {
+			continue
+		}
+		return "", false
+	}
+	return value, true
+}
 
 func layarPasswordOK(value string) bool {
 	if len(value) < 8 || len(value) > 128 {
@@ -65,7 +82,7 @@ func (m *module) layarMedia(folder string) (string, bool) {
 }
 
 func (in installRequest) layarValid(m *module) (string, bool) {
-	if !layarPasswordOK(in.InitialPassword) || !layarPasswordOK(in.AdminPassword) || in.InitialPassword == in.AdminPassword {
+	if _, ok := layarUsername(in.InitialUsername); !ok || !layarPasswordOK(in.InitialPassword) || !layarPasswordOK(in.AdminPassword) || in.InitialPassword == in.AdminPassword {
 		return "", false
 	}
 	return m.layarMedia(in.MediaFolder)
@@ -73,8 +90,9 @@ func (in installRequest) layarValid(m *module) (string, bool) {
 
 func (in *installRequest) layarExpand(media string) recipe {
 	escape := func(value string) string { return strings.ReplaceAll(value, "$", "$$") }
+	username, _ := layarUsername(in.InitialUsername)
 	env := map[string]string{
-		"APP_USER":       "keluarga",
+		"APP_USER":       username,
 		"APP_PASSWORD":   escape(in.InitialPassword),
 		"ADMIN_PASSWORD": escape(in.AdminPassword),
 		"COOKIE_SECURE":  "false",
@@ -103,7 +121,7 @@ func (in *installRequest) layarExpand(media string) recipe {
 	in.configs = nil
 	in.bindings = []int{in.Port}
 	in.udp = nil
-	in.details = []string{"app · " + layarImage + " (dibangun lokal dari ./source) · /data, /media (hanya-baca dari " + media + ") · " + row["ports"].([]string)[0]}
+	in.details = []string{"app · " + layarImage + " (dibangun lokal dari ./source) · login keluarga: nama pengguna " + username + " · /data, /media (hanya-baca dari " + media + ") · " + row["ports"].([]string)[0]}
 	return recipe{layarImage, 8080, "/data"}
 }
 

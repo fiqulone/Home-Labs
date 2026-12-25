@@ -514,14 +514,14 @@ func (m *module) deploy(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	pins, locked := m.locks(id)
-	if id != layarID && (in.AdminPassword != "" || in.MediaFolder != "") {
+	if id != layarID && (in.InitialUsername != "" || in.AdminPassword != "" || in.MediaFolder != "") {
 		fail(w, 422, "Periksa formulir pemasangan.")
 		return
 	}
 	if id == layarID {
 		media, valid := in.layarValid(m)
 		if !valid {
-			fail(w, 422, "Isi kata sandi keluarga dan admin yang berbeda (minimal 8 karakter) dan folder media yang ada di HOME, contoh Files.")
+			fail(w, 422, "Isi nama pengguna keluarga (bawaan keluarga), kata sandi keluarga dan admin yang berbeda (minimal 8 karakter), dan folder media yang ada di HOME, contoh Files.")
 			return
 		}
 		x, ok, allowed = in.layarExpand(media), true, true
