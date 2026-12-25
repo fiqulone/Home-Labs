@@ -595,7 +595,7 @@ function reset() {
   backupPhase.value="";
   canCancel.value=false;
   initialPassword.value=""; adminPassword.value=""; mediaFolder.value="Files"; adminName.value=""; adminEmail.value=""; migrationFile.value=""; migrationURL.value=""; migrationPassphrase.value="";
-  accessMode.value="http"; domain.value=""; githubToken.value="";
+  accessMode.value="http"; domain.value=""; githubToken.value=""; storagePath.value="";
   tables.value=[]; sample.value=undefined; rowTerm.value="";
   deployment.value = undefined;
   importDB.value = false;
@@ -1003,7 +1003,7 @@ function manualCompose(){
 const initialPassword=ref("");
 const adminPassword=ref(""), mediaFolder=ref("Files");
 const adminName=ref(""), adminEmail=ref(""), migrationFile=ref(""), migrationURL=ref(""), migrationPassphrase=ref("");
-const accessMode=ref("http"), domain=ref(""), githubToken=ref("");
+const accessMode=ref("http"), domain=ref(""), githubToken=ref(""), storagePath=ref("");
 const importing = ref(false),
   enabled = ref(false);
 const importedLimit=ref<Limits>();
@@ -1069,6 +1069,11 @@ async function install() {
       if(!/^[A-Za-z0-9_-]{20,512}$/.test(githubToken.value)) throw Error("Token GitHub tidak valid. Salin token utuh tanpa spasi.");
       Object.assign(body,{githubToken:githubToken.value});
     } else if(!selected.value!.nativeBinary) throw Error("Isi token GitHub yang punya akses repo Qucloud. Panel mengunduh rilis resmi Qucloud otomatis saat pemasangan.");
+    if(storagePath.value.trim()){
+      const sp=storagePath.value.trim();
+      if(!sp.startsWith("/")||sp==="/"||sp.length>512) throw Error("Path storage lokal harus jalur absolut, contoh /data/qucloud/storage.");
+      Object.assign(body,{storagePath:sp});
+    }
     if(migrationFile.value.trim()&&migrationURL.value.trim()) throw Error("Pilih satu sumber paket .qcmig: link download atau jalur berkas di server.");
     if(migrationURL.value.trim()){
       let link:URL;
@@ -1745,7 +1750,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v115 · Linux</p>
+                <p>Home Labs v116 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -1975,9 +1980,10 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                     <label>Akses<Choice label="Akses Qucloud" v-model="accessMode" :options="[{value:'http',label:'HTTP lokal (cuma port)'},{value:'https',label:'HTTPS (domain)'}]" /><small v-if="accessMode==='http'">Lokal langsung lewat port di atas, tanpa domain.</small><small v-else>Domain dipakai sebagai alamat HTTPS Qucloud; layanan tetap berjalan pada port lokal di atas.</small></label>
                     <label v-if="accessMode==='https'">Domain HTTPS<input class="field" v-model="domain" placeholder="cloud.example.org" autocomplete="off" maxlength="253" /></label>
                     <label>Token GitHub unduh rilis + auto update<input class="field" v-model="githubToken" type="password" autocomplete="off" maxlength="512" /><small>Wajib bila biner Qucloud belum ada di server: panel mengunduh rilis resmi Qucloud otomatis dan memverifikasi checksum. Disimpan aman di server (izin 0600), tidak ditampilkan lagi.</small></label>
+                    <label>Path storage lokal (opsional)<input class="field" v-model="storagePath" placeholder="/data/qucloud/storage" autocomplete="off" maxlength="512" /><small>Kosong = bawaan di folder instalasi Qucloud. Bila diisi, folder beserta subfoldernya dibuat otomatis bila belum ada.</small></label>
                     <label>Nama admin<input class="field" v-model="adminName" autocomplete="name" maxlength="80" /></label>
                     <label>Email admin<input class="field" v-model="adminEmail" type="email" autocomplete="email" /></label>
-                    <label>Kata sandi admin Qucloud<input class="field" v-model="initialPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" /><small>Minimal 15 karakter. Storage otomatis lokal.</small></label>
+                    <label>Kata sandi admin Qucloud<input class="field" v-model="initialPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" /><small>Minimal 15 karakter.</small></label>
                     <label>Atau migrasi dari VPS — link download paket .qcmig<input class="field" v-model="migrationURL" type="url" placeholder="https://…/qucloud-pindah.qcmig" autocomplete="off" /><small>Paket diunduh server dari link HTTPS, diverifikasi, lalu direstore. Tanpa upload. Bila diisi, nama/email/kata sandi tidak dipakai.</small></label>
                     <label>Atau jalur paket .qcmig di server<input class="field" v-model="migrationFile" placeholder="/home/.../qucloud-pindah.qcmig" /><small>Pilih satu sumber paket. Data, user, file, dan share dari paket dipertahankan.</small></label>
                     <label>Passphrase paket .qcmig<input class="field" v-model="migrationPassphrase" type="password" autocomplete="off" minlength="12" maxlength="256" /><small>Passphrase yang dipakai saat export di VPS, minimal 12 karakter.</small></label>

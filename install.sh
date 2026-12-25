@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-RELEASE_VERSION=1.1.4
+RELEASE_VERSION=1.1.5
 HL_VERSION="${HL_VERSION:-$RELEASE_VERSION}"
 HL_VERSION="${HL_VERSION#v}"
 HL_PORT="${HL_PORT:-8787}"

@@ -30,7 +30,7 @@ type nativeSpec struct {
 }
 
 var nativeApps = map[string]nativeSpec{
-	"qucloud": {8080, "Native, bukan kontainer. Storage otomatis lokal. Pilih port, akses HTTP lokal atau HTTPS dengan domain, dan token GitHub untuk auto update. Setup meminta nama, email, dan kata sandi admin sebelum pemasangan, atau impor paket migrasi .qcmig dari berkas di server/link download HTTPS dengan passphrase paket. UI bundle web disajikan di port pilihan oleh proxy panel, API Qucloud di port internal loopback.", "HL_QUCLOUD_BINARY", []string{"qucloud"}, "homelabs-qucloud", []string{"accessMode", "domain", "githubToken", "adminName", "adminEmail", "adminPassword", "migrationFile", "migrationURL", "migrationPassphrase"}, "lokal"},
+	"qucloud": {8080, "Native, bukan kontainer. Storage lokal dapat ditentukan path-nya (kosong = bawaan di folder instalasi, terisi = folder beserta subfolder dibuat otomatis). Pilih port, akses HTTP lokal atau HTTPS dengan domain, dan token GitHub untuk auto update. Setup meminta nama, email, dan kata sandi admin sebelum pemasangan, atau impor paket migrasi .qcmig dari berkas di server/link download HTTPS dengan passphrase paket. UI bundle web disajikan di port pilihan oleh proxy panel, API Qucloud di port internal loopback.", "HL_QUCLOUD_BINARY", []string{"qucloud"}, "homelabs-qucloud", []string{"accessMode", "domain", "githubToken", "storagePath", "adminName", "adminEmail", "adminPassword", "migrationFile", "migrationURL", "migrationPassphrase"}, "lokal"},
 
 	"vpnmanager":    {8088, "WireGuard dan OpenVPN native dari proyek rumah-vpn, bukan kontainer. Kuota WireGuard dan OpenVPN terpisah. Setup meminta kata sandi admin sebelum pemasangan; secret 2FA admin dibuat otomatis dan disimpan di config/admin-totp.txt pada folder instalasi. Endpoint UDP WireGuard/OpenVPN dan layanan sistemnya diatur di server, bukan oleh unit user panel.", "HL_VPN_MANAGER_BINARY", []string{"rumah-vpn"}, "homelabs-vpnmanager", []string{"adminPassword"}, "lokal"},
 	"networkserver": {8787, "WireGuard dan OpenVPN native dari proyek Network Server, bukan kontainer. Impor tunnel klien plus manajer peer server WireGuard: buat server, genkey, tambah/hapus peer, dan config klien dari dashboard. Setup meminta kata sandi admin sebelum pemasangan; panel mencoba membuka firewall UDP server secara aman dan wgdash mengulanginya saat server dinyalakan.", "HL_NETWORK_SERVER_BINARY", []string{"wgdash", "network-server"}, "homelabs-networkserver", []string{"adminPassword"}, "lokal"},
@@ -178,17 +178,118 @@ func (in installRequest) qucloudOrigin() (string, bool) {
 	return "http://127.0.0.1:" + strconv.Itoa(in.Port), false
 }
 
+func (in installRequest) qucloudStoragePath(dir string) string {
+	p := strings.TrimSpace(in.StoragePath)
+	if p == "" {
+		return dir + "/storage"
+	}
+	return filepath.Clean(p)
+}
+
+func validStoragePath(p string) bool {
+	p = strings.TrimSpace(p)
+	if p == "" {
+		return true
+	}
+	if len(p) > 512 || !filepath.IsAbs(p) || strings.ContainsAny(p, "\r\n\x00") {
+		return false
+	}
+	clean := filepath.Clean(p)
+	if clean == "/" {
+		return false
+	}
+	for _, sys := range []string{"/etc", "/usr", "/bin", "/sbin", "/proc", "/sys", "/dev", "/boot", "/lib", "/lib64"} {
+		if clean == sys || strings.HasPrefix(clean, sys+"/") {
+			return false
+		}
+	}
+	if st, e := os.Lstat(clean); e == nil && !st.IsDir() {
+		return false
+	}
+	return true
+}
+
+func ensureStoragePath(path string) bool {
+	for _, sub := range []string{"", "/objects", "/.uploads"} {
+		if os.MkdirAll(path+sub, 0700) != nil {
+			return false
+		}
+		if st, e := os.Lstat(path + sub); e != nil || !st.IsDir() || st.Mode()&os.ModeSymlink != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func moveStorageTree(src, dst string) bool {
+	if src == dst {
+		return true
+	}
+	if os.MkdirAll(filepath.Dir(dst), 0700) != nil {
+		return false
+	}
+	if _, e := os.Lstat(dst); e == nil {
+		entries, e2 := os.ReadDir(dst)
+		if e2 != nil || len(entries) != 0 || os.Remove(dst) != nil {
+			return false
+		}
+	}
+	if os.Rename(src, dst) == nil {
+		return ensureStoragePath(dst)
+	}
+	ok := true
+	filepath.Walk(src, func(path string, info os.FileInfo, e error) error {
+		if e != nil {
+			ok = false
+			return e
+		}
+		rel, e := filepath.Rel(src, path)
+		if e != nil {
+			ok = false
+			return e
+		}
+		target := filepath.Join(dst, rel)
+		if info.IsDir() {
+			if os.MkdirAll(target, 0700) != nil {
+				ok = false
+			}
+			return nil
+		}
+		if !info.Mode().IsRegular() {
+			ok = false
+			return nil
+		}
+		in, e := os.Open(path)
+		if e != nil {
+			ok = false
+			return nil
+		}
+		defer in.Close()
+		out, e := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if e != nil {
+			ok = false
+			return nil
+		}
+		_, e = io.Copy(out, in)
+		if e != nil || out.Close() != nil {
+			ok = false
+		}
+		return nil
+	})
+	return ok && ensureStoragePath(dst) && os.RemoveAll(src) == nil
+}
+
 func (in installRequest) nativeValid(id string) bool {
-	if in.Port < 1024 || in.Port > 65535 || strings.ContainsAny(in.AdminName+in.AdminEmail+in.InitialPassword+in.MigrationFile+in.MigrationURL+in.MigrationPassphrase+in.AccessMode+in.Domain+in.GithubToken, "\r\n\x00") {
+	if in.Port < 1024 || in.Port > 65535 || strings.ContainsAny(in.AdminName+in.AdminEmail+in.InitialPassword+in.MigrationFile+in.MigrationURL+in.MigrationPassphrase+in.AccessMode+in.Domain+in.GithubToken+in.StoragePath, "\r\n\x00") {
 		return false
 	}
 	if id == "networkserver" {
-		return len([]rune(in.InitialPassword)) >= 8 && len(in.InitialPassword) <= 128 && in.MigrationFile == "" && in.MigrationURL == "" && in.MigrationPassphrase == "" && in.AccessMode == "" && in.Domain == "" && in.GithubToken == ""
+		return len([]rune(in.InitialPassword)) >= 8 && len(in.InitialPassword) <= 128 && in.MigrationFile == "" && in.MigrationURL == "" && in.MigrationPassphrase == "" && in.AccessMode == "" && in.Domain == "" && in.GithubToken == "" && in.StoragePath == ""
 	}
 	if id == "vpnmanager" {
-		return len([]rune(in.InitialPassword)) >= 10 && len(in.InitialPassword) <= 128 && !strings.ContainsAny(in.InitialPassword, " \t\"'\\$`") && in.MigrationFile == "" && in.MigrationURL == "" && in.MigrationPassphrase == "" && in.AccessMode == "" && in.Domain == "" && in.GithubToken == ""
+		return len([]rune(in.InitialPassword)) >= 10 && len(in.InitialPassword) <= 128 && !strings.ContainsAny(in.InitialPassword, " \t\"'\\$`") && in.MigrationFile == "" && in.MigrationURL == "" && in.MigrationPassphrase == "" && in.AccessMode == "" && in.Domain == "" && in.GithubToken == "" && in.StoragePath == ""
 	}
-	if !in.qucloudAccessValid() || in.MigrationFile != "" && in.MigrationURL != "" {
+	if !in.qucloudAccessValid() || !validStoragePath(in.StoragePath) || in.MigrationFile != "" && in.MigrationURL != "" {
 		return false
 	}
 	if in.MigrationFile != "" || in.MigrationURL != "" {
@@ -217,6 +318,12 @@ func (m *module) deployNative(w http.ResponseWriter, r *http.Request, in install
 		return
 	}
 	dir := m.appDir(id)
+	if id == "qucloud" && (in.MigrationFile != "" || in.MigrationURL != "") && in.qucloudStoragePath(dir) != dir+"/storage" {
+		if entries, e := os.ReadDir(in.qucloudStoragePath(dir)); e == nil && len(entries) != 0 {
+			fail(w, 422, "Folder storage lokal tujuan migrasi sudah berisi. Kosongkan folder itu atau pilih path lain.")
+			return
+		}
+	}
 	if _, e := os.Lstat(dir); !os.IsNotExist(e) {
 		fail(w, 409, "Folder instalasi sudah ada.")
 		return
@@ -232,11 +339,11 @@ func (m *module) deployNative(w http.ResponseWriter, r *http.Request, in install
 		return
 	}
 	l.Close()
-	source := fingerprint([]string{id, binary, dir, strconv.Itoa(in.Port), in.AccessMode, strings.ToLower(strings.TrimSpace(in.Domain)), fingerprint([]string{in.GithubToken}), in.AdminName, in.AdminEmail, fingerprint([]string{in.InitialPassword}), in.MigrationFile, digest(in.MigrationFile), fingerprint([]string{in.MigrationURL}), fingerprint([]string{in.MigrationPassphrase})})
+	source := fingerprint([]string{id, binary, dir, strconv.Itoa(in.Port), in.AccessMode, strings.ToLower(strings.TrimSpace(in.Domain)), fingerprint([]string{in.GithubToken}), in.AdminName, in.AdminEmail, fingerprint([]string{in.InitialPassword}), in.MigrationFile, digest(in.MigrationFile), fingerprint([]string{in.MigrationURL}), fingerprint([]string{in.MigrationPassphrase}), in.qucloudStoragePath(dir)})
 	if strings.HasSuffix(r.URL.Path, "/validate") {
 		key := rand.Text()
 		m.plans[key] = plan{token(r), source, time.Now().Add(2 * time.Minute)}
-		setup := []string{"Storage: lokal (" + dir + "/data)"}
+		setup := []string{"Storage: lokal (" + in.qucloudStoragePath(dir) + ")"}
 		if binary == "unduh-otomatis" {
 			setup = append(setup, "Rilis resmi Qucloud diunduh otomatis dari GitHub dengan token yang diisi, checksum diverifikasi")
 		}
@@ -518,6 +625,7 @@ func (m *module) installNative(job string, in installRequest, binary, dir string
 		}
 		binary = fetched
 	}
+	storagePath := in.qucloudStoragePath(dir)
 	for _, p := range []string{dir, dir + "/data", dir + "/storage", dir + "/config"} {
 		if os.Mkdir(p, 0700) != nil {
 			done(false, "Persiapan folder native gagal.")
@@ -560,7 +668,11 @@ func (m *module) installNative(job string, in installRequest, binary, dir string
 		}
 		env = strings.Split(strings.TrimSpace(string(b)), "\n")
 	} else if id == "qucloud" {
-		env = append(qucloudTargetEnv(binary, dir, dir+"/storage", in),
+		if !ensureStoragePath(storagePath) {
+			done(false, "Folder storage lokal "+storagePath+" gagal dibuat. Periksa izin folder induknya, lalu ulangi.")
+			return
+		}
+		env = append(qucloudTargetEnv(binary, dir, storagePath, in),
 			"ENCRYPTION_KEYS=v1="+secretKey(),
 			"ENCRYPTION_KEY_ACTIVE=v1",
 			"CSRF_HMAC_KEY="+secretKey(),
@@ -626,7 +738,7 @@ func (m *module) installNative(job string, in installRequest, binary, dir string
 		done(false, "Layanan native belum merespons pada port lokal.")
 		return
 	}
-	installed := obj{"job": job, "port": in.Port, "id": id, "native": true, "binary": binary, "storage": "lokal", "inode": identity(dir).Ino}
+	installed := obj{"job": job, "port": in.Port, "id": id, "native": true, "binary": binary, "storage": "lokal", "storagePath": storagePath, "inode": identity(dir).Ino}
 	if udpFirewall != "" {
 		installed["udpFirewall"] = udpFirewall
 		installed["udpPort"] = 51821
@@ -776,13 +888,17 @@ func (m *module) restoreQcmig(ctx context.Context, in installRequest, binary, di
 	if verify.Run() != nil {
 		return false
 	}
-	target := qucloudTargetEnv(binary, dir, dir+"/storage", in)
+	storagePath := in.qucloudStoragePath(dir)
+	target := qucloudTargetEnv(binary, dir, storagePath, in)
 	if os.WriteFile(dir+"/.env", []byte(strings.Join(target, "\n")+"\n"), 0600) != nil {
 		return false
 	}
 	restore := exec.CommandContext(ctx, binary, "migration", "import", "--file", in.MigrationFile, "--dir", dir)
 	restore.Env = passEnv
 	if restore.Run() != nil || digest(in.MigrationFile) != before || !regular(dir+"/data/qucloud.db") {
+		return false
+	}
+	if !moveStorageTree(dir+"/storage", storagePath) {
 		return false
 	}
 	raw, e := os.ReadFile(dir + "/.env")

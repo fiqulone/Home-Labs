@@ -25,6 +25,7 @@ type installRequest struct {
 	AccessMode                                string                   `json:"accessMode,omitempty"`
 	Domain                                    string                   `json:"domain,omitempty"`
 	GithubToken                               string                   `json:"githubToken,omitempty"`
+	StoragePath                               string                   `json:"storagePath,omitempty"`
 	Limits                                    *installLimits
 	Environment                               map[string]string
 	primary                                   string
