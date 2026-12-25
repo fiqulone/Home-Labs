@@ -125,10 +125,12 @@ func ffmpeg(args ...string) error {
 }
 
 func (a *App) convert(v Video) error {
-	src, err := a.inside(v.Path)
-	if err != nil {
-		return err
+	src, closeSource, ok := a.source(v.Path)
+	defer closeSource()
+	if !ok {
+		return os.ErrNotExist
 	}
+	var err error
 	final := filepath.Join(a.data, "converted", v.ID+".mp4")
 	temp := final + ".part"
 	defer os.Remove(temp)

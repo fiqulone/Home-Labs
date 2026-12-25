@@ -1,5 +1,7 @@
 # Home Labs · Antrean kerja dari v52
 
+**v122:** Pilih video Layar Rumah lewat File Manager semua volume. [UJI-v122](docs/UJI-v122.md).
+
 **v121:** Menu Keluar akun keluarga Layar Rumah. [UJI-v121](docs/UJI-v121.md).
 
 **v119:** Visit Projek, nama dan logo aktivitas serta CPU container. [UJI-v119](docs/UJI-v119.md).

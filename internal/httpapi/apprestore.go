@@ -229,6 +229,9 @@ func treeStamp(root string, portable bool) string {
 		if e != nil || mount == 0 || count > 100000 {
 			return os.ErrInvalid
 		}
+		if entry.Type()&os.ModeSocket != 0 && strings.HasSuffix(root, "/layarrumah/data") && path == root+"/app/.files.sock" {
+			return nil
+		}
 		var st unix.Statx_t
 		if unix.Statx(unix.AT_FDCWD, path, unix.AT_SYMLINK_NOFOLLOW, unix.STATX_BASIC_STATS|unix.STATX_MNT_ID, &st) != nil || st.Mnt_id != mount || st.Mode&unix.S_IFMT != unix.S_IFREG && st.Mode&unix.S_IFMT != unix.S_IFDIR {
 			return os.ErrInvalid

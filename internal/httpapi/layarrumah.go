@@ -19,7 +19,7 @@ var layarSource embed.FS
 
 const layarID = "layarrumah"
 const layarImage = "homelabs-layarrumah:local"
-const layarNote = "Bioskop keluarga dari folder media di HOME. Image dibangun lokal dari source tertanam saat pemasangan. Folder media dipasang hanya-baca. Login keluarga memakai nama pengguna yang diisi di formulir (bawaan keluarga) dan kata sandi keluarga; kata sandi admin wajib berbeda, minimal 8 karakter. VAAPI dipakai otomatis bila /dev/dri tersedia."
+const layarNote = "Bioskop keluarga. Pilih video dari File Manager di HOME atau volume data terdaftar. Image dibangun lokal dari source tertanam saat pemasangan. Folder media dipasang hanya-baca. Login keluarga memakai nama pengguna yang diisi di formulir (bawaan keluarga) dan kata sandi keluarga; kata sandi admin wajib berbeda, minimal 8 karakter. VAAPI dipakai otomatis bila /dev/dri tersedia."
 
 var layarDRI = "/dev/dri/renderD128"
 

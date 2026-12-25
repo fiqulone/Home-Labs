@@ -155,11 +155,11 @@ func (a *App) watch(w http.ResponseWriter, r *http.Request) {
 	reply(w, 200, map[string]string{"url": "/api/stream/" + id})
 }
 
-func (a *App) playable(v Video) (string, error) {
+func (a *App) playable(v Video) (*os.File, error) {
 	if direct(v) {
-		return a.inside(v.Path)
+		return a.openVideo(v.Path)
 	}
-	return filepath.Join(a.data, "converted", v.ID+".mp4"), nil
+	return os.Open(filepath.Join(a.data, "converted", v.ID+".mp4"))
 }
 
 func (a *App) stream(w http.ResponseWriter, r *http.Request) {
@@ -180,12 +180,7 @@ func (a *App) stream(w http.ResponseWriter, r *http.Request) {
 		fail(w, 404, "Video tidak ditemukan")
 		return
 	}
-	path, err := a.playable(v)
-	if err != nil {
-		fail(w, 404, "File tidak ditemukan")
-		return
-	}
-	file, err := os.Open(path)
+	file, err := a.playable(v)
 	if err != nil {
 		fail(w, 404, "File tidak ditemukan")
 		return

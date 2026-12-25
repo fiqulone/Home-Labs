@@ -168,6 +168,9 @@ func (m *module) inputs(source string) (inputSet, error) {
 			}
 			return nil
 		}
+		if id == layarID && path == m.appDir(layarID)+"/data/app/.files.sock" && d.Type()&os.ModeSocket != 0 {
+			return nil
+		}
 		info, e := d.Info()
 		if e != nil || !info.Mode().IsRegular() || len(set.items) >= 100000 {
 			return os.ErrInvalid

@@ -1771,7 +1771,7 @@ function begin() {
               >
               <template v-else-if="section === 'Tentang Home Labs'"
                 ><h3>{{ pref.serverName }}</h3>
-                <p>Home Labs v121 · Linux</p>
+                <p>Home Labs v122 · Linux</p>
                 <p>
                   {{ profile.hostname }} ·
                   {{ onlineTLS ? "HTTPS" : "HTTP lokal" }}
@@ -2023,7 +2023,7 @@ python3 tools/prepare-app.py {{ selected.id }}</pre>
                     <label>Nama pengguna keluarga<input class="field" v-model="initialUsername" required autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" placeholder="keluarga" /><small>Ini nama pengguna untuk login Layar Rumah. Bawaan: keluarga. Boleh diganti, contoh Taufiqul.</small></label>
                     <label>Kata sandi keluarga<input class="field" v-model="initialPassword" type="password" required autocomplete="new-password" minlength="8" maxlength="128" /><small>Login memakai nama pengguna di atas + kata sandi ini. Minimal 8 karakter.</small></label>
                     <label>Kata sandi admin<input class="field" v-model="adminPassword" type="password" required autocomplete="new-password" minlength="8" maxlength="128" /><small>Untuk halaman admin sesudah login keluarga. Wajib berbeda dari kata sandi keluarga.</small></label>
-                    <label>Folder media di HOME<input class="field" v-model="mediaFolder" required autocomplete="off" maxlength="200" placeholder="Files" /><small>Relatif terhadap HOME, contoh Files atau Files/Film. Dipasang hanya-baca; file asli tidak disalin. Image dibangun lokal saat pemasangan, perlu internet.</small></label>
+                    <label>Folder media cadangan di HOME<input class="field" v-model="mediaFolder" required autocomplete="off" maxlength="200" placeholder="Files" /><small>Admin dapat memilih video dari File Manager di HOME dan volume data terdaftar. Folder ini hanya-baca, untuk koleksi lama dan saat File Manager tidak tersedia. Image dibangun lokal saat pemasangan, perlu internet.</small></label>
                   </template>
                   <label v-if="selected.id==='paperlessngx'">Kata sandi awal admin Paperless-ngx
                     <input class="field" v-model="initialPassword" type="password" required autocomplete="new-password" minlength="12" maxlength="128" />

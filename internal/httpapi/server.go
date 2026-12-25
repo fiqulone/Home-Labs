@@ -152,6 +152,9 @@ func handlerHome(host, dir string, cache *monitor.Cache, share http.Handler, mux
 
 	mod := a.modules(mux, host, home)
 	mod.cache = cache
+	if share != nil {
+		go mod.watchLayarFiles(cache.Done)
+	}
 	go func() {
 		<-cache.Done
 		mod.visits.Lock()

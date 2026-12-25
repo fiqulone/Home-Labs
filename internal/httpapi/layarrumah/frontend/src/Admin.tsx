@@ -60,6 +60,8 @@ export default function Admin() {
   const [videos, setVideos] = useState<Video[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [status, setStatus] = useState<Status | null>(null)
+  const [fileQuery,setFileQuery]=useState('')
+  const [loading,setLoading]=useState(false)
   const [dir, setDir] = useState('/')
   const [entries, setEntries] = useState<Entry[]>([])
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -99,7 +101,14 @@ export default function Admin() {
 
   useEffect(() => { check() }, [check])
   useEffect(() => { if (access === 'ok') refresh() }, [access, view, refresh])
-  useEffect(() => { if (access === 'ok' && view === 'tambah') api<Entry[]>(`/admin/files?dir=${encodeURIComponent(dir)}`).then(setEntries).catch(fail) }, [access, view, dir, videos.length, fail])
+  useEffect(() => {
+    if (access !== 'ok' || view !== 'tambah') return
+    let current=true
+    setEntries([]); setFileQuery(''); setLoading(true)
+    api<Entry[]>(`/admin/files?dir=${encodeURIComponent(dir)}`).then(rows=>{if(current)setEntries(rows)}).catch(e=>{if(current)fail(e)}).finally(()=>{if(current)setLoading(false)})
+    return ()=>{current=false}
+  }, [access, view, dir, videos.length, fail])
+  const visibleEntries = entries.filter(f=>f.name.toLowerCase().includes(fileQuery.trim().toLowerCase()))
   useEffect(() => {
     if (!videos.some(v => v.status === 'queued' || v.status === 'processing')) return
     const timer = setInterval(refresh, 5000)
@@ -258,10 +267,13 @@ export default function Admin() {
             <div className="addgrid">
               <div className="card">
                 <h2>1. Pilih video</h2>
-                <div className="muted">{dir}</div>
+                <button className="btn" onClick={()=>setDir('/')}>File Manager</button>
+                <div className="muted">{dir==='/'?'Pilih penyimpanan atau folder media':dir.replace('/@files/', '').split('/').join(' › ')}</div>
+                <input className="field" type="search" placeholder="Cari folder atau video di sini" aria-label="Cari folder atau video" value={fileQuery} onChange={e=>setFileQuery(e.target.value)} />
                 <div className="files">
-                  {dir !== '/' && <button onClick={() => setDir(dir.slice(0, dir.lastIndexOf('/')) || '/')}><Icon name="folder" /><span>Kembali</span></button>}
-                  {entries.map(f => (
+                  {dir !== '/' && <button onClick={() => setDir(dir.split('/').length===3 && dir.startsWith('/@files/') ? '/' : dir.slice(0, dir.lastIndexOf('/')) || '/')}><Icon name="folder" /><span>Kembali</span></button>}
+                  {loading ? <p role="status">Memuat…</p> : !visibleEntries.length && <p role="status">{fileQuery?'Tidak ada hasil.':'Tidak ada folder atau video yang didukung di sini.'}</p>}
+                  {visibleEntries.map(f => (
                     <button key={f.path} aria-pressed={draft?.path === f.path} onClick={() => (f.dir ? setDir(f.path) : choose(f.path))}>
                       <Icon name={f.dir ? 'folder' : 'play'} />
                       <span>{f.name}</span>

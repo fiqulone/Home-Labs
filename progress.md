@@ -4,8 +4,9 @@
 
 | Penanda | Posisi terakhir |
 |---|---|
-| Tahap | Rilis GitHub v1.1.10 · build internal 121 · 25 Desember 2026 |
-| Status | [TASKS.md](TASKS.md), [UJI-v121](docs/UJI-v121.md), [UJI-v120](docs/UJI-v120.md), [UJI-v119](docs/UJI-v119.md), [UJI-v118](docs/UJI-v118.md), [UJI-v117](docs/UJI-v117.md), [UJI-v116](docs/UJI-v116.md), [UJI-v115](docs/UJI-v115.md), [UJI-v114](docs/UJI-v114.md), [UJI-v113](docs/UJI-v113.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
+| Tahap | Rilis GitHub v1.1.11 · build internal 122 · 25 Desember 2026 |
+| Fitur aktif | Tambah Video Layar Rumah melalui file descriptor dari volume File Manager yang diizinkan. |
+| Status | [TASKS.md](TASKS.md), [UJI-v122](docs/UJI-v122.md), [UJI-v121](docs/UJI-v121.md), [UJI-v120](docs/UJI-v120.md), [UJI-v119](docs/UJI-v119.md), [UJI-v118](docs/UJI-v118.md), [UJI-v117](docs/UJI-v117.md), [UJI-v116](docs/UJI-v116.md), [UJI-v115](docs/UJI-v115.md), [UJI-v114](docs/UJI-v114.md), [UJI-v113](docs/UJI-v113.md), [UJI-v112](docs/UJI-v112.md), [NATIVE](docs/NATIVE.md). |
 | Terakhir selesai | v121: menu Keluar akun keluarga Layar Rumah dan tombol Perbarui aplikasi untuk rebuild image lokal tanpa menghapus data. |
 | Sebelumnya | v1.1.9: form install Layar Rumah meminta nama pengguna keluarga secara jelas (bawaan keluarga, boleh diganti, APP_USER, ringkasan menampilkan nama login); login nyata keluarga 200, salah 401, pilihan 200. |
 | Sebelumnya | v119: Visit Projek, identitas aktivitas katalog, CPU dua sampel Docker. |
@@ -103,6 +104,8 @@ Immich gagal pada percobaan pertama karena DNS dan pada percobaan kedua saat pem
 Pertahankan satu penanda utama di atas. Ganti isinya sesuai keadaan aktual, lalu tambah satu entri riwayat per tahap atau serah terima. Catat perubahan pengguna yang relevan. Tandai pekerjaan parsial dan pengujian yang belum dijalankan. Jangan mencatat kata sandi, token atau kunci privat. Ikuti [aturan kerja](docs/ATURAN-KODE.md). Dua sidik di akhir diperbarui oleh alat.
 
 ## Riwayat
+
+- 25 Desember 2026 · v122: Menu Tambah Video Layar Rumah terhubung ke HOME dan volume terdaftar tanpa symlink atau jalur privat. Go, Vue, Docker/MP4 uji, Chrome 320–1920, HP/desktop lulus. Hasil server fisik belum diuji.
 
 - 25 Desember 2026 · v121: menu Keluar keluarga Layar Rumah dan Perbarui aplikasi. Login/logout nyata, Chromium desktop/HP, tes update panel, build frontend panel dan Layar Rumah lulus. Build image pada server pemilik tertunda.
 
@@ -250,6 +253,6 @@ Pertahankan satu penanda utama di atas. Ganti isinya sesuai keadaan aktual, lalu
 
 ## Sidik pemeriksaan
 
-Proyek `8f6a0a86eb5b02f3f0d18e289888a3f78758ec20627a0b8df5f2f5d1bb636d5f`
+Proyek `0ed2d154c314acf49b5793653fc997770163846f3a6243a8af1f9ae26953b799`
 
-Catatan `d9f8f77d3bda778c7800cf86c1296abdf7a0eb24e08b1f6431d6a0a191d71125`
+Catatan `9daff39a271754f19847ecbc8df38745980a8cdef30e41264abf2cfd00263064`

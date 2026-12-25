@@ -24,6 +24,29 @@ type Entry struct {
 
 func (a *App) files(w http.ResponseWriter, r *http.Request) {
 	rel := path.Clean("/" + r.URL.Query().Get("dir"))
+	added := map[string]bool{}
+	if rows, err := a.db.Query("SELECT path FROM videos"); err == nil {
+		for rows.Next() {
+			var p string
+			rows.Scan(&p)
+			added[p] = true
+		}
+		rows.Close()
+	}
+	if rel == "/" || strings.HasPrefix(rel, "/@files/") {
+		entries, _ := a.manager(rel, false)
+		if entries != nil {
+			for i := range entries {
+				entries[i].Added = added[entries[i].Path]
+			}
+			reply(w, 200, entries)
+			return
+		}
+		if rel != "/" {
+			fail(w, 404, "Volume tidak tersedia. Kembali ke File Manager.")
+			return
+		}
+	}
 	full, err := a.inside(rel)
 	if err != nil {
 		fail(w, 404, "Folder tidak ditemukan")
@@ -33,15 +56,6 @@ func (a *App) files(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fail(w, 403, "Folder tidak bisa dibaca")
 		return
-	}
-	added := map[string]bool{}
-	if rows, err := a.db.Query("SELECT path FROM videos"); err == nil {
-		for rows.Next() {
-			var p string
-			rows.Scan(&p)
-			added[p] = true
-		}
-		rows.Close()
 	}
 	dirs, files := []Entry{}, []Entry{}
 	for _, e := range list {
@@ -66,17 +80,9 @@ func (a *App) files(w http.ResponseWriter, r *http.Request) {
 	reply(w, 200, append(dirs, files...))
 }
 
-func (a *App) source(rel string) (string, bool) {
-	full, err := a.inside(rel)
-	if err != nil || !extensions[strings.ToLower(filepath.Ext(full))] {
-		return "", false
-	}
-	info, err := os.Stat(full)
-	return full, err == nil && info.Mode().IsRegular()
-}
-
 func (a *App) frame(w http.ResponseWriter, r *http.Request) {
-	src, ok := a.source(r.URL.Query().Get("path"))
+	src, closeSource, ok := a.source(r.URL.Query().Get("path"))
+	defer closeSource()
 	if !ok {
 		fail(w, 404, "File tidak ditemukan")
 		return
@@ -147,7 +153,8 @@ func (a *App) createVideo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rel := path.Clean("/" + in.Path)
-	src, ok := a.source(rel)
+	src, closeSource, ok := a.source(rel)
+	defer closeSource()
 	if !ok {
 		fail(w, 404, "File tidak ditemukan")
 		return
@@ -190,7 +197,8 @@ func (a *App) updateVideo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.FrameAt != nil {
-		src, ok := a.source(v.Path)
+		src, closeSource, ok := a.source(v.Path)
+		defer closeSource()
 		if !ok || a.frameCovers(v.ID, src, v.Duration*max(0, min(95, *in.FrameAt))/100) != nil {
 			fail(w, 422, "Cover gagal dibuat")
 			return
